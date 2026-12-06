@@ -4,195 +4,818 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Smart To-Do Dashboard - Manage your daily tasks.">
-    <title>Smart To-Do Dashboard</title>
+
+    <meta name="description"
+        content="TaskFlow - Smart personal task management dashboard">
+
+    <meta name="theme-color" content="#d5c9ff">
+
+    <title>TaskFlow | Smart To-Do Dashboard</title>
+
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-    <!-- AUTHENTICATION -->
+    <!-- =====================================
+         AUTHENTICATION SCREEN
+    ====================================== -->
+
     <main id="authScreen" class="auth-screen">
+
         <section class="auth-card">
+
             <h1 class="logo">TaskFlow<span>.</span></h1>
-            <p class="auth-subtitle">Your personal productivity workspace</p>
+
+            <p class="auth-subtitle">
+                Your personal productivity workspace
+            </p>
 
             <div class="auth-tabs">
-                <button id="loginTab" class="auth-tab active" type="button">
+
+                <button
+                    id="loginTab"
+                    class="auth-tab active"
+                    type="button">
                     Login
                 </button>
-                <button id="registerTab" class="auth-tab" type="button">
+
+                <button
+                    id="registerTab"
+                    class="auth-tab"
+                    type="button">
                     Register
                 </button>
+
             </div>
 
             <form id="authForm">
+
                 <div id="nameGroup" class="auth-field" hidden>
+
                     <label for="authName">Full name</label>
-                    <input id="authName" type="text" maxlength="60"
-                        autocomplete="name" placeholder="Your name">
+
+                    <input
+                        id="authName"
+                        type="text"
+                        maxlength="60"
+                        autocomplete="name"
+                        placeholder="Enter your name">
+
                 </div>
 
                 <div class="auth-field">
+
                     <label for="authEmail">Email address</label>
-                    <input id="authEmail" type="email" maxlength="254"
-                        autocomplete="username" required
+
+                    <input
+                        id="authEmail"
+                        type="email"
+                        maxlength="254"
+                        autocomplete="username"
+                        required
                         placeholder="you@example.com">
+
                 </div>
 
                 <div class="auth-field">
+
                     <label for="authPassword">Password</label>
-                    <input id="authPassword" type="password"
-                        minlength="8" maxlength="128"
-                        autocomplete="current-password" required
-                        placeholder="Minimum 8 characters">
+
+                    <input
+                        id="authPassword"
+                        type="password"
+                        minlength="8"
+                        maxlength="128"
+                        autocomplete="current-password"
+                        required
+                        placeholder="Enter password">
+
                 </div>
 
                 <div id="confirmGroup" class="auth-field" hidden>
-                    <label for="confirmPassword">Confirm password</label>
-                    <input id="confirmPassword" type="password"
-                        minlength="8" maxlength="128"
+
+                    <label for="confirmPassword">
+                        Confirm password
+                    </label>
+
+                    <input
+                        id="confirmPassword"
+                        type="password"
+                        minlength="8"
+                        maxlength="128"
                         autocomplete="new-password"
-                        placeholder="Re-enter password">
+                        placeholder="Confirm password">
+
                 </div>
 
-                <button id="authSubmit" class="primary-btn auth-submit"
-                    type="submit">Login</button>
+                <button
+                    id="authSubmit"
+                    class="primary-btn auth-submit"
+                    type="submit">
+                    Login
+                </button>
 
-                <p id="authMessage" class="auth-message"
-                    role="status" aria-live="polite"></p>
+                <p
+                    id="authMessage"
+                    class="auth-message"
+                    role="status"
+                    aria-live="polite">
+                </p>
+
             </form>
 
             <p class="demo-warning">
-                Demo authentication only. Accounts are stored in this browser
-                and are not suitable for protecting sensitive information.
+                Demo authentication only. Account information is stored
+                in this browser and is not suitable for sensitive data.
             </p>
+
         </section>
+
     </main>
 
-    <!-- DASHBOARD -->
+
+    <!-- =====================================
+         MAIN APPLICATION
+    ====================================== -->
+
     <div class="app" id="app" hidden>
 
-        <aside class="sidebar">
-            <h2 class="logo">TaskFlow<span>.</span></h2>
 
-            <div class="user-panel">
-                <div class="user-avatar" id="userAvatar">U</div>
-                <div class="user-details">
-                    <strong id="userName">User</strong>
-                    <span id="userEmail"></span>
-                </div>
+        <!-- =================================
+             LEFT SIDEBAR
+        ================================== -->
+
+        <aside class="sidebar">
+
+            <div class="sidebar-brand">
+
+                <button
+                    class="menu-toggle"
+                    type="button"
+                    aria-label="Toggle navigation">
+                    ☰
+                </button>
+
+                <h2 class="logo">Todo App</h2>
+
             </div>
 
-            <nav>
-                <button class="nav-item active" data-filter="all">All Tasks</button>
-                <button class="nav-item" data-filter="today">Today</button>
-                <button class="nav-item" data-filter="upcoming">Upcoming</button>
-                <button class="nav-item" data-filter="completed">Completed</button>
-            </nav>
+
+            <!-- Account -->
+
+            <div class="sidebar-section">
+
+                <button class="sidebar-link" type="button">
+
+                    <span class="sidebar-icon">◎</span>
+
+                    <span>Account</span>
+
+                    <span class="sidebar-arrow">›</span>
+
+                </button>
+
+                <div class="account-profile">
+
+                    <div class="user-avatar" id="userAvatar">
+                        U
+                    </div>
+
+                    <div class="user-details">
+
+                        <strong id="userName">User</strong>
+
+                        <span id="userEmail">
+                            user@example.com
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <button class="sidebar-link" type="button">
+
+                    <span class="sidebar-icon">⚙</span>
+
+                    <span>General</span>
+
+                    <span class="sidebar-arrow">›</span>
+
+                </button>
+
+                <button class="sidebar-link" type="button">
+
+                    <span class="sidebar-icon">▦</span>
+
+                    <span>Calendar</span>
+
+                    <span class="sidebar-arrow">›</span>
+
+                </button>
+
+            </div>
+
+
+            <div class="sidebar-divider"></div>
+
+
+            <!-- Productivity -->
+
+            <div class="sidebar-section">
+
+                <button class="sidebar-link" type="button">
+
+                    <span class="sidebar-icon">♧</span>
+
+                    <span>Productivity</span>
+
+                    <span class="sidebar-arrow">›</span>
+
+                </button>
+
+                <button class="sidebar-link" type="button">
+
+                    <span class="sidebar-icon">▤</span>
+
+                    <span>Reminders</span>
+
+                    <span class="sidebar-arrow">›</span>
+
+                </button>
+
+                <button class="sidebar-link" type="button">
+
+                    <span class="sidebar-icon">☼</span>
+
+                    <span>Theme</span>
+
+                    <span class="sidebar-arrow">›</span>
+
+                </button>
+
+            </div>
+
+
+            <div class="sidebar-divider"></div>
+
+
+            <!-- Other navigation -->
+
+            <div class="sidebar-section">
+
+                <button class="sidebar-link" type="button">
+
+                    <span class="sidebar-icon">ⓘ</span>
+
+                    <span>Help & Feedback</span>
+
+                    <span class="sidebar-arrow">›</span>
+
+                </button>
+
+                <button class="sidebar-link" type="button">
+
+                    <span class="sidebar-icon">ⓘ</span>
+
+                    <span>About</span>
+
+                    <span class="sidebar-arrow">›</span>
+
+                </button>
+
+                <button class="sidebar-link" type="button">
+
+                    <span class="sidebar-icon">☷</span>
+
+                    <span>What's New</span>
+
+                    <span class="sidebar-arrow">›</span>
+
+                </button>
+
+                <button class="sidebar-link" type="button">
+
+                    <span class="sidebar-icon">⟳</span>
+
+                    <span>Sync</span>
+
+                    <span class="sidebar-arrow">›</span>
+
+                </button>
+
+            </div>
+
+
+            <!-- Sidebar bottom -->
 
             <div class="sidebar-bottom">
+
                 <p>SMART PRODUCTIVITY</p>
+
                 <span>Stay focused. Get things done.</span>
-                <button id="logoutBtn" class="logout-btn" type="button">
-                    <span aria-hidden="true">↪</span> Logout
+
+                <button
+                    id="logoutBtn"
+                    class="logout-btn"
+                    type="button">
+                    ↪ Logout
                 </button>
+
             </div>
+
         </aside>
 
+
+        <!-- =================================
+             MAIN DASHBOARD
+        ================================== -->
+
         <main class="main">
+
+
+            <!-- TOP HEADER -->
+
             <header class="topbar">
-                <div>
-                    <p class="eyebrow">YOUR WORKSPACE</p>
-                    <h1>My Tasks</h1>
+
+                <div class="topbar-search">
+
+                    <input
+                        id="searchInput"
+                        type="search"
+                        placeholder="Search tasks..."
+                        aria-label="Search tasks">
+
+                    <span class="search-icon">⌕</span>
+
                 </div>
-                <input id="searchInput" type="search"
-                    placeholder="Search tasks..." aria-label="Search tasks">
+
+                <div class="topbar-actions">
+
+                    <button
+                        class="header-icon"
+                        type="button"
+                        aria-label="Notifications">
+                        ♧
+                    </button>
+
+                    <button
+                        class="header-icon"
+                        type="button"
+                        aria-label="Calendar">
+                        ▦
+                    </button>
+
+                    <div
+                        class="user-avatar header-avatar"
+                        id="headerAvatar">
+                        U
+                    </div>
+
+                    <button
+                        id="exportBtn"
+                        class="export-btn"
+                        type="button">
+                        Export Data ↑
+                    </button>
+
+                </div>
+
             </header>
 
-            <section class="welcome">
-                <div>
-                    <p>WELCOME BACK</p>
-                    <h2>Make today productive.</h2>
-                    <span>Organize your work, one task at a time.</span>
+
+            <!-- PAGE NAVIGATION -->
+
+            <section class="page-navigation">
+
+                <div class="page-tabs">
+
+                    <button
+                        class="page-tab active"
+                        type="button"
+                        data-view="all">
+                        All
+                    </button>
+
+                    <button
+                        class="page-tab"
+                        type="button"
+                        data-view="overview">
+                        Overview
+                    </button>
+
+                    <button
+                        class="page-tab"
+                        type="button"
+                        data-view="project">
+                        Project
+                    </button>
+
+                    <button
+                        class="page-tab"
+                        type="button"
+                        data-view="list">
+                        List
+                    </button>
+
                 </div>
-                <div class="progress">
-                    <strong id="progressValue">0%</strong>
-                    <span>Completed</span>
+
+
+                <div class="page-controls">
+
+                    <button
+                        id="filterToggle"
+                        class="control-button"
+                        type="button">
+                        ☰ Filters
+                    </button>
+
+                    <button
+                        id="sortToggle"
+                        class="control-button"
+                        type="button">
+                        ⇅ Sort
+                    </button>
+
                 </div>
+
             </section>
 
-            <section class="toolbar">
-                <h2>Task Board</h2>
-                <button id="addTaskBtn" class="primary-btn" type="button">
-                    + Add Task
-                </button>
-            </section>
 
-            <section class="board">
-                <div class="column">
-                    <div class="column-heading">
-                        <h3>To Do</h3>
-                        <span id="todoCount">0</span>
-                    </div>
-                    <div class="task-list" id="todoList"></div>
-                </div>
+            <!-- =================================
+                 TASK BOARD AND RIGHT SIDEBAR
+            ================================== -->
 
-                <div class="column">
-                    <div class="column-heading">
-                        <h3>In Progress</h3>
-                        <span id="progressCount">0</span>
-                    </div>
-                    <div class="task-list" id="progressList"></div>
-                </div>
+            <div class="dashboard-layout">
 
-                <div class="column">
-                    <div class="column-heading">
-                        <h3>Completed</h3>
-                        <span id="doneCount">0</span>
+
+                <!-- TASK BOARD -->
+
+                <section class="board">
+
+
+                    <!-- TO DO COLUMN -->
+
+                    <div class="column todo-column">
+
+                        <div class="column-heading">
+
+                            <h3>
+                                <span class="status-dot"></span>
+                                To do List
+                            </h3>
+
+                            <span
+                                id="todoCount"
+                                class="column-count">
+                                0 Total
+                            </span>
+
+                        </div>
+
+
+                        <button
+                            class="column-add"
+                            type="button"
+                            data-new-status="todo">
+                            + Add New Task
+                        </button>
+
+
+                        <div
+                            class="task-list"
+                            id="todoList">
+                        </div>
+
                     </div>
-                    <div class="task-list" id="doneList"></div>
-                </div>
-            </section>
+
+
+
+                    <!-- IN PROGRESS COLUMN -->
+
+                    <div class="column progress-column">
+
+                        <div class="column-heading">
+
+                            <h3>
+                                <span class="status-dot"></span>
+                                In Progress
+                            </h3>
+
+                            <span
+                                id="progressCount"
+                                class="column-count">
+                                0 Total
+                            </span>
+
+                        </div>
+
+
+                        <button
+                            class="column-add"
+                            type="button"
+                            data-new-status="progress">
+                            + Add New Task
+                        </button>
+
+
+                        <div
+                            class="task-list"
+                            id="progressList">
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- COMPLETED COLUMN -->
+
+                    <div class="column done-column">
+
+                        <div class="column-heading">
+
+                            <h3>
+                                <span class="status-dot"></span>
+                                Done
+                            </h3>
+
+                            <span
+                                id="doneCount"
+                                class="column-count">
+                                0 Total
+                            </span>
+
+                        </div>
+
+
+                        <button
+                            class="column-add"
+                            type="button"
+                            data-new-status="done">
+                            + Add New Task
+                        </button>
+
+
+                        <div
+                            class="task-list"
+                            id="doneList">
+                        </div>
+
+                    </div>
+
+
+                </section>
+
+
+                <!-- =================================
+                     RIGHT SIDEBAR
+                ================================== -->
+
+                <aside class="right-sidebar">
+
+
+                    <!-- CALENDAR -->
+
+                    <section class="calendar-card">
+
+                        <div class="widget-heading">
+
+                            <h3>Calendar</h3>
+
+                        </div>
+
+                        <div class="calendar-month">
+
+                            <button
+                                id="previousMonth"
+                                type="button"
+                                aria-label="Previous month">
+                                ‹
+                            </button>
+
+                            <strong id="calendarMonth">
+                                Calendar
+                            </strong>
+
+                            <button
+                                id="nextMonth"
+                                type="button"
+                                aria-label="Next month">
+                                ›
+                            </button>
+
+                        </div>
+
+
+                        <div class="calendar-grid">
+
+                            <span>Su</span>
+                            <span>Mo</span>
+                            <span>Tu</span>
+                            <span>We</span>
+                            <span>Th</span>
+                            <span>Fr</span>
+                            <span>Sa</span>
+
+                        </div>
+
+
+                        <div
+                            id="calendarDays"
+                            class="calendar-days">
+                        </div>
+
+                    </section>
+
+
+                    <!-- TODAY'S PROJECT -->
+
+                    <section class="today-project-card">
+
+                        <div class="widget-heading">
+
+                            <h3>Today's Project</h3>
+
+                        </div>
+
+
+                        <div class="today-project-list">
+
+                            <article class="mini-project">
+
+                                <h4>Website Design</h4>
+
+                                <p>Wireframing, Colors, Fonts</p>
+
+                            </article>
+
+
+                            <article class="mini-project">
+
+                                <h4>Responsive Design</h4>
+
+                                <p>Wireframing, Colors, Fonts</p>
+
+                            </article>
+
+
+                            <article class="mini-project">
+
+                                <h4>Wireframe Design</h4>
+
+                                <p>Wireframing, Colors, Fonts</p>
+
+                            </article>
+
+
+                            <article class="mini-project">
+
+                                <h4>Mobile App Design</h4>
+
+                                <p>Wireframing, Colors, Fonts</p>
+
+                            </article>
+
+                        </div>
+
+                    </section>
+
+
+                    <!-- PRODUCTIVITY -->
+
+                    <section class="productivity-card">
+
+                        <h3>Productivity</h3>
+
+                        <div class="productivity-progress">
+
+                            <strong id="progressValue">0%</strong>
+
+                            <span>Tasks completed</span>
+
+                        </div>
+
+                    </section>
+
+
+                </aside>
+
+            </div>
+
         </main>
+
     </div>
 
-    <!-- TASK DIALOG -->
+
+
+    <!-- =====================================
+         TASK CREATE / EDIT DIALOG
+    ====================================== -->
+
     <dialog id="taskDialog">
+
         <form id="taskForm">
+
             <h2 id="dialogTitle">Create Task</h2>
 
-            <label for="taskTitle">Task title</label>
-            <input id="taskTitle" maxlength="100" required
+
+            <label for="taskTitle">
+                Task title
+            </label>
+
+            <input
+                id="taskTitle"
+                type="text"
+                maxlength="100"
+                required
                 placeholder="Enter task title">
 
-            <label for="taskDescription">Description</label>
-            <textarea id="taskDescription" maxlength="500"
-                placeholder="Task details"></textarea>
 
-            <label for="taskDate">Due date</label>
-            <input id="taskDate" type="date" required>
+            <label for="taskDescription">
+                Description
+            </label>
 
-            <label for="taskPriority">Priority</label>
+            <textarea
+                id="taskDescription"
+                maxlength="500"
+                placeholder="Task details">
+            </textarea>
+
+
+            <label for="taskDate">
+                Due date
+            </label>
+
+            <input
+                id="taskDate"
+                type="date"
+                required>
+
+
+            <label for="taskPriority">
+                Priority
+            </label>
+
             <select id="taskPriority">
+
                 <option value="Low">Low</option>
-                <option value="Medium" selected>Medium</option>
-                <option value="High">High</option>
+
+                <option value="Medium" selected>
+                    Medium
+                </option>
+
+                <option value="High">
+                    High
+                </option>
+
             </select>
 
-            <label for="taskStatus">Status</label>
+
+            <label for="taskStatus">
+                Status
+            </label>
+
             <select id="taskStatus">
-                <option value="todo">To Do</option>
-                <option value="progress">In Progress</option>
-                <option value="done">Completed</option>
+
+                <option value="todo">
+                    To Do
+                </option>
+
+                <option value="progress">
+                    In Progress
+                </option>
+
+                <option value="done">
+                    Completed
+                </option>
+
             </select>
+
 
             <div class="dialog-actions">
-                <button type="button" id="cancelBtn">Cancel</button>
-                <button type="submit" class="primary-btn">Save Task</button>
+
+                <button
+                    id="cancelBtn"
+                    type="button">
+                    Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    class="primary-btn">
+                    Save Task
+                </button>
+
             </div>
+
         </form>
+
     </dialog>
 
+
+    <!-- APPLICATION JAVASCRIPT -->
+
     <script src="script.js"></script>
+
 </body>
 </html>
