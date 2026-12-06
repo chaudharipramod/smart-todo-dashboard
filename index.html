@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Smart To-Do Dashboard - Organize your daily tasks.">
+    <title>Smart To-Do Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app" id="app">
+        <aside class="sidebar">
+            <h2 class="logo">TaskFlow<span>.</span></h2>
+
+            <nav>
+                <button class="nav-item active" data-filter="all">All Tasks</button>
+                <button class="nav-item" data-filter="today">Today</button>
+                <button class="nav-item" data-filter="upcoming">Upcoming</button>
+                <button class="nav-item" data-filter="completed">Completed</button>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <p>SMART PRODUCTIVITY</p>
+                <span>Stay focused. Get things done.</span>
+            </div>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow">YOUR WORKSPACE</p>
+                    <h1>My Tasks</h1>
+                </div>
+                <input id="searchInput" type="search"
+                    placeholder="Search tasks..." aria-label="Search tasks">
+            </header>
+
+            <section class="welcome">
+                <div>
+                    <p>WELCOME BACK</p>
+                    <h2>Make today productive.</h2>
+                    <span>Organize your work, one task at a time.</span>
+                </div>
+                <div class="progress">
+                    <strong id="progressValue">0%</strong>
+                    <span>Completed</span>
+                </div>
+            </section>
+
+            <section class="toolbar">
+                <h2>Task Board</h2>
+                <button id="addTaskBtn" class="primary-btn">+ Add Task</button>
+            </section>
+
+            <section class="board">
+                <div class="column">
+                    <div class="column-heading">
+                        <h3>To Do</h3>
+                        <span id="todoCount">0</span>
+                    </div>
+                    <div class="task-list" id="todoList"></div>
+                </div>
+
+                <div class="column">
+                    <div class="column-heading">
+                        <h3>In Progress</h3>
+                        <span id="progressCount">0</span>
+                    </div>
+                    <div class="task-list" id="progressList"></div>
+                </div>
+
+                <div class="column">
+                    <div class="column-heading">
+                        <h3>Completed</h3>
+                        <span id="doneCount">0</span>
+                    </div>
+                    <div class="task-list" id="doneList"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <dialog id="taskDialog">
+        <form id="taskForm">
+            <h2 id="dialogTitle">Create Task</h2>
+
+            <label for="taskTitle">Task title</label>
+            <input id="taskTitle" maxlength="100" required
+                placeholder="Enter task title">
+
+            <label for="taskDescription">Description</label>
+            <textarea id="taskDescription" maxlength="500"
+                placeholder="Task details"></textarea>
+
+            <label for="taskDate">Due date</label>
+            <input id="taskDate" type="date" required>
+
+            <label for="taskPriority">Priority</label>
+            <select id="taskPriority">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+            </select>
+
+            <label for="taskStatus">Status</label>
+            <select id="taskStatus">
+                <option value="todo">To Do</option>
+                <option value="progress">In Progress</option>
+                <option value="done">Completed</option>
+            </select>
+
+            <div class="dialog-actions">
+                <button type="button" id="cancelBtn">Cancel</button>
+                <button type="submit" class="primary-btn">Save Task</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="script.js"></script>
+</body>
+</html>
