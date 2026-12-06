@@ -1,116 +1,405 @@
+
 "use strict";
 
-/* ==========================================
-   SMART TODO DASHBOARD
-   Application logic
-========================================== */
+/* =========================================
+   SMART TODO DASHBOARD - VERSION 2.0
+   Demo Authentication + LocalStorage
+========================================= */
 
-const STORAGE_KEY = "smartTodoDashboard.tasks.v1";
-
-const elements = {
-    addButton: document.getElementById("addTaskBtn"),
-    dialog: document.getElementById("taskDialog"),
-    form: document.getElementById("taskForm"),
-    dialogTitle: document.getElementById("dialogTitle"),
-    title: document.getElementById("taskTitle"),
-    description: document.getElementById("taskDescription"),
-    date: document.getElementById("taskDate"),
-    priority: document.getElementById("taskPriority"),
-    status: document.getElementById("taskStatus"),
-    cancelButton: document.getElementById("cancelBtn"),
-    search: document.getElementById("searchInput"),
-
-    todoList: document.getElementById("todoList"),
-    progressList: document.getElementById("progressList"),
-    doneList: document.getElementById("doneList"),
-
-    todoCount: document.getElementById("todoCount"),
-    progressCount: document.getElementById("progressCount"),
-    doneCount: document.getElementById("doneCount"),
-    progressValue: document.getElementById("progressValue"),
-
-    navigation: document.querySelectorAll(".nav-item")
-};
+const ACCOUNT_KEY = "taskflow.demo.accounts.v1";
+const SESSION_KEY = "taskflow.demo.session.v1";
 
 const VALID_STATUSES = ["todo", "progress", "done"];
 const VALID_PRIORITIES = ["Low", "Medium", "High"];
 
-let tasks = loadTasks();
+const $ = id => document.getElementById(id);
+
+const ui = {
+    authScreen: $("authScreen"),
+    app: $("app"),
+    authForm: $("authForm"),
+    loginTab: $("loginTab"),
+    registerTab: $("registerTab"),
+    authSubmit: $("authSubmit"),
+    authMessage: $("authMessage"),
+    nameGroup: $("nameGroup"),
+    confirmGroup: $("confirmGroup"),
+    authName: $("authName"),
+    authEmail: $("authEmail"),
+    authPassword: $("authPassword"),
+    confirmPassword: $("confirmPassword"),
+
+    logout: $("logoutBtn"),
+    userName: $("userName"),
+    userEmail: $("userEmail"),
+    userAvatar: $("userAvatar"),
+
+    addButton: $("addTaskBtn"),
+    dialog: $("taskDialog"),
+    form: $("taskForm"),
+    dialogTitle: $("dialogTitle"),
+    title: $("taskTitle"),
+    description: $("taskDescription"),
+    date: $("taskDate"),
+    priority: $("taskPriority"),
+    status: $("taskStatus"),
+    cancel: $("cancelBtn"),
+    search: $("searchInput"),
+
+    todoList: $("todoList"),
+    progressList: $("progressList"),
+    doneList: $("doneList"),
+    todoCount: $("todoCount"),
+    progressCount: $("progressCount"),
+    doneCount: $("doneCount"),
+    progressValue: $("progressValue"),
+
+    navigation: document.querySelectorAll(".nav-item")
+};
+
+let authMode = "login";
+let currentUser = null;
+let tasks = [];
 let editingTaskId = null;
 let activeFilter = "all";
 let searchQuery = "";
 
-/* ==========================================
-   STORAGE
-========================================== */
+/* =========================================
+   STORAGE HELPERS
+========================================= */
 
-function loadTasks() {
+function readJSON(key, fallback) {
     try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-
-        if (!stored) return [];
-
-        const parsed = JSON.parse(stored);
-
-        if (!Array.isArray(parsed)) return [];
-
-        const seenIds = new Set();
-
-        return parsed.filter(task => {
-            if (!task || typeof task !== "object") return false;
-
-            if (
-                typeof task.id !== "string" ||
-                !task.id ||
-                seenIds.has(task.id)
-            ) {
-                return false;
-            }
-
-            seenIds.add(task.id);
-
-            return (
-                typeof task.title === "string" &&
-                task.title.trim().length > 0 &&
-                typeof task.description === "string" &&
-                VALID_STATUSES.includes(task.status) &&
-                VALID_PRIORITIES.includes(task.priority) &&
-                isValidDate(task.date) &&
-                typeof task.createdAt === "number"
-            );
-        }).map(task => ({
-            id: task.id,
-            title: task.title.trim().slice(0, 100),
-            description: task.description.slice(0, 500),
-            date: task.date,
-            priority: task.priority,
-            status: task.status,
-            createdAt: task.createdAt,
-            updatedAt: typeof task.updatedAt === "number"
-                ? task.updatedAt
-                : task.createdAt
-        }));
-
+        const value = localStorage.getItem(key);
+        if (value === null) return fallback;
+        return JSON.parse(value);
     } catch (error) {
-        console.error("Unable to load tasks:", error);
-        return [];
+        console.error("Storage read failed:", error);
+        return fallback;
     }
 }
 
-function saveTasks() {
+function saveJSON(key, value) {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        localStorage.setItem(key, JSON.stringify(value));
         return true;
     } catch (error) {
-        console.error("Unable to save tasks:", error);
-        alert("Unable to save tasks. Check your browser storage settings.");
+        console.error("Storage write failed:", error);
+        alert("Unable to save data. Check your browser storage.");
         return false;
     }
 }
 
-/* ==========================================
-   VALIDATION AND HELPERS
-========================================== */
+function getAccounts() {
+    const accounts = readJSON(ACCOUNT_KEY, []);
+
+    if (!Array.isArray(accounts)) return [];
+
+    return accounts.filter(account =>
+        account &&
+        typeof account.id === "string" &&
+        typeof account.email === "string" &&
+        typeof account.name === "string" &&
+        typeof account.salt === "string" &&
+        typeof account.passwordHash === "string"
+    );
+}
+
+function getTaskStorageKey(userId) {
+    return `taskflow.tasks.${userId}.v1`;
+}
+
+/* =========================================
+   PASSWORD HASHING
+========================================= */
+
+function toBase64(bytes) {
+    let binary = "";
+
+    bytes.forEach(byte => {
+        binary += String.fromCharCode(byte);
+    });
+
+    return btoa(binary);
+}
+
+function fromBase64(value) {
+    return Uint8Array.from(atob(value), char => char.charCodeAt(0));
+}
+
+async function hashPassword(password, salt) {
+    if (!window.crypto?.subtle) {
+        throw new Error(
+            "Secure browser cryptography unavailable. Use localhost with Live Server."
+        );
+    }
+
+    const encoder = new TextEncoder();
+
+    const key = await crypto.subtle.importKey(
+        "raw",
+        encoder.encode(password),
+        "PBKDF2",
+        false,
+        ["deriveBits"]
+    );
+
+    const result = await crypto.subtle.deriveBits(
+        {
+            name: "PBKDF2",
+            salt: fromBase64(salt),
+            iterations: 310000,
+            hash: "SHA-256"
+        },
+        key,
+        256
+    );
+
+    return toBase64(new Uint8Array(result));
+}
+
+/* =========================================
+   AUTHENTICATION UI
+========================================= */
+
+function showAuthMessage(message, success = false) {
+    ui.authMessage.textContent = message;
+    ui.authMessage.classList.toggle("success", success);
+}
+
+function setAuthMode(mode) {
+    authMode = mode;
+
+    const registering = mode === "register";
+
+    ui.loginTab.classList.toggle("active", !registering);
+    ui.registerTab.classList.toggle("active", registering);
+
+    ui.nameGroup.hidden = !registering;
+    ui.confirmGroup.hidden = !registering;
+
+    ui.authName.required = registering;
+    ui.confirmPassword.required = registering;
+
+    ui.authSubmit.textContent = registering ? "Create Account" : "Login";
+
+    ui.authPassword.autocomplete = registering
+        ? "new-password"
+        : "current-password";
+
+    ui.authForm.reset();
+    showAuthMessage("");
+}
+
+function showAuthScreen() {
+    ui.app.hidden = true;
+    ui.authScreen.hidden = false;
+
+    currentUser = null;
+    tasks = [];
+
+    if (ui.dialog.open) ui.dialog.close();
+
+    setAuthMode("login");
+}
+
+function showDashboard(account) {
+    currentUser = account;
+
+    ui.authScreen.hidden = true;
+    ui.app.hidden = false;
+
+    ui.userName.textContent = account.name;
+    ui.userEmail.textContent = account.email;
+    ui.userAvatar.textContent = account.name.charAt(0).toUpperCase();
+
+    activeFilter = "all";
+    searchQuery = "";
+    ui.search.value = "";
+
+    ui.navigation.forEach(button => {
+        button.classList.toggle(
+            "active",
+            button.dataset.filter === "all"
+        );
+    });
+
+    loadUserTasks();
+    renderTasks();
+}
+
+/* =========================================
+   REGISTER
+========================================= */
+
+async function registerAccount() {
+    const name = ui.authName.value.trim();
+    const email = ui.authEmail.value.trim().toLowerCase();
+    const password = ui.authPassword.value;
+    const confirmation = ui.confirmPassword.value;
+
+    if (name.length < 2 || name.length > 60) {
+        throw new Error("Name must contain 2 to 60 characters.");
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new Error("Enter a valid email address.");
+    }
+
+    if (password.length < 8 || password.length > 128) {
+        throw new Error("Password must contain 8 to 128 characters.");
+    }
+
+    if (password !== confirmation) {
+        throw new Error("Passwords do not match.");
+    }
+
+    const accounts = getAccounts();
+
+    if (accounts.some(account => account.email === email)) {
+        throw new Error("An account with this email already exists.");
+    }
+
+    const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+    const salt = toBase64(saltBytes);
+    const passwordHash = await hashPassword(password, salt);
+
+    const account = {
+        id: crypto.randomUUID(),
+        name,
+        email,
+        salt,
+        passwordHash,
+        createdAt: Date.now()
+    };
+
+    accounts.push(account);
+
+    if (!saveJSON(ACCOUNT_KEY, accounts)) {
+        throw new Error("Account could not be saved.");
+    }
+
+    showAuthMessage(
+        "Account created successfully. You can now log in.",
+        true
+    );
+
+    ui.authForm.reset();
+    setAuthMode("login");
+
+    showAuthMessage("Account created. Please log in.", true);
+}
+
+/* =========================================
+   LOGIN
+========================================= */
+
+async function loginAccount() {
+    const email = ui.authEmail.value.trim().toLowerCase();
+    const password = ui.authPassword.value;
+
+    if (!email || !password) {
+        throw new Error("Enter your email and password.");
+    }
+
+    const account = getAccounts().find(
+        item => item.email === email
+    );
+
+    if (!account) {
+        throw new Error("Invalid email or password.");
+    }
+
+    const calculatedHash = await hashPassword(
+        password,
+        account.salt
+    );
+
+    if (calculatedHash !== account.passwordHash) {
+        throw new Error("Invalid email or password.");
+    }
+
+    const session = {
+        userId: account.id,
+        createdAt: Date.now()
+    };
+
+    if (!saveJSON(SESSION_KEY, session)) {
+        throw new Error("Unable to create session.");
+    }
+
+    showDashboard(account);
+}
+
+/* =========================================
+   AUTH FORM EVENTS
+========================================= */
+
+ui.loginTab.addEventListener("click", () => setAuthMode("login"));
+
+ui.registerTab.addEventListener("click", () => setAuthMode("register"));
+
+ui.authForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    ui.authSubmit.disabled = true;
+    ui.authSubmit.textContent = "Please wait...";
+
+    try {
+        if (authMode === "register") {
+            await registerAccount();
+        } else {
+            await loginAccount();
+        }
+    } catch (error) {
+        showAuthMessage(error.message || "Authentication failed.");
+    } finally {
+        ui.authSubmit.disabled = false;
+
+        ui.authSubmit.textContent =
+            authMode === "register" ? "Create Account" : "Login";
+    }
+});
+
+/* =========================================
+   LOGOUT AND SESSION RESTORE
+========================================= */
+
+function logout() {
+    try {
+        localStorage.removeItem(SESSION_KEY);
+    } catch (error) {
+        console.error("Logout storage error:", error);
+    }
+
+    showAuthScreen();
+}
+
+ui.logout.addEventListener("click", logout);
+
+function restoreSession() {
+    const session = readJSON(SESSION_KEY, null);
+
+    if (!session || typeof session.userId !== "string") {
+        showAuthScreen();
+        return;
+    }
+
+    const account = getAccounts().find(
+        item => item.id === session.userId
+    );
+
+    if (!account) {
+        logout();
+        return;
+    }
+
+    showDashboard(account);
+}
+
+/* =========================================
+   TASK VALIDATION
+========================================= */
 
 function isValidDate(value) {
     if (typeof value !== "string") return false;
@@ -135,33 +424,21 @@ function isValidDate(value) {
 function getToday() {
     const now = new Date();
 
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const day = String(now.getDate()).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
-}
-
-function generateId() {
-    if (crypto.randomUUID) {
-        return crypto.randomUUID();
-    }
-
-    return (
-        Date.now().toString(36) +
-        "-" +
-        Math.random().toString(36).slice(2)
-    );
+    return [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0")
+    ].join("-");
 }
 
 function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
+    return String(value).replace(/[&<>"']/g, char => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
         '"': "&quot;",
         "'": "&#039;"
-    })[character]);
+    })[char]);
 }
 
 function formatDate(value) {
@@ -177,58 +454,106 @@ function formatDate(value) {
     }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
-/* ==========================================
+/* =========================================
+   USER-SPECIFIC TASK STORAGE
+========================================= */
+
+function loadUserTasks() {
+    if (!currentUser) {
+        tasks = [];
+        return;
+    }
+
+    const saved = readJSON(
+        getTaskStorageKey(currentUser.id),
+        []
+    );
+
+    if (!Array.isArray(saved)) {
+        tasks = [];
+        return;
+    }
+
+    const ids = new Set();
+
+    tasks = saved.filter(task => {
+        if (!task || typeof task !== "object") return false;
+
+        if (
+            typeof task.id !== "string" ||
+            !task.id ||
+            ids.has(task.id)
+        ) return false;
+
+        ids.add(task.id);
+
+        return (
+            typeof task.title === "string" &&
+            task.title.trim().length > 0 &&
+            typeof task.description === "string" &&
+            VALID_STATUSES.includes(task.status) &&
+            VALID_PRIORITIES.includes(task.priority) &&
+            isValidDate(task.date) &&
+            typeof task.createdAt === "number"
+        );
+    });
+}
+
+function saveTasks() {
+    if (!currentUser) return false;
+
+    return saveJSON(
+        getTaskStorageKey(currentUser.id),
+        tasks
+    );
+}
+
+/* =========================================
    TASK DIALOG
-========================================== */
+========================================= */
 
 function openDialog(task = null) {
-    elements.form.reset();
+    ui.form.reset();
 
     editingTaskId = task ? task.id : null;
 
-    elements.dialogTitle.textContent = task
+    ui.dialogTitle.textContent = task
         ? "Edit Task"
         : "Create Task";
 
-    elements.title.value = task ? task.title : "";
-    elements.description.value = task ? task.description : "";
-    elements.date.value = task ? task.date : getToday();
+    ui.title.value = task ? task.title : "";
+    ui.description.value = task ? task.description : "";
+    ui.date.value = task ? task.date : getToday();
+    ui.priority.value = task ? task.priority : "Medium";
+    ui.status.value = task ? task.status : "todo";
 
-    elements.priority.value = task
-        ? task.priority
-        : "Medium";
-
-    elements.status.value = task
-        ? task.status
-        : "todo";
-
-    elements.dialog.showModal();
-
-    elements.title.focus();
+    ui.dialog.showModal();
+    ui.title.focus();
 }
 
 function closeDialog() {
-    elements.dialog.close();
-    elements.form.reset();
+    ui.dialog.close();
+    ui.form.reset();
     editingTaskId = null;
 }
 
-/* ==========================================
+/* =========================================
    CREATE AND UPDATE TASK
-========================================== */
+========================================= */
 
 function handleTaskSubmit(event) {
     event.preventDefault();
 
-    const title = elements.title.value.trim();
-    const description = elements.description.value.trim();
-    const date = elements.date.value;
-    const priority = elements.priority.value;
-    const status = elements.status.value;
+    if (!currentUser) return;
+
+    const title = ui.title.value.trim();
+    const description = ui.description.value.trim();
+    const date = ui.date.value;
+    const priority = ui.priority.value;
+    const status = ui.status.value;
 
     if (!title || title.length > 100) {
-        alert("Enter a task title between 1 and 100 characters.");
-        elements.title.focus();
+        alert("Title must contain 1 to 100 characters.");
         return;
     }
 
@@ -238,8 +563,7 @@ function handleTaskSubmit(event) {
     }
 
     if (!isValidDate(date)) {
-        alert("Please select a valid due date.");
-        elements.date.focus();
+        alert("Please select a valid date.");
         return;
     }
 
@@ -247,11 +571,12 @@ function handleTaskSubmit(event) {
         !VALID_PRIORITIES.includes(priority) ||
         !VALID_STATUSES.includes(status)
     ) {
-        alert("Please select a valid priority and status.");
+        alert("Invalid priority or status.");
         return;
     }
 
     const now = Date.now();
+    const oldTasks = tasks.map(task => ({ ...task }));
 
     if (editingTaskId) {
         const index = tasks.findIndex(
@@ -259,15 +584,13 @@ function handleTaskSubmit(event) {
         );
 
         if (index === -1) {
-            alert("Task no longer exists.");
+            alert("Task not found.");
             closeDialog();
             return;
         }
 
-        const previous = tasks[index];
-
         tasks[index] = {
-            ...previous,
+            ...tasks[index],
             title,
             description,
             date,
@@ -275,10 +598,9 @@ function handleTaskSubmit(event) {
             status,
             updatedAt: now
         };
-
     } else {
         tasks.push({
-            id: generateId(),
+            id: crypto.randomUUID(),
             title,
             description,
             date,
@@ -292,72 +614,67 @@ function handleTaskSubmit(event) {
     if (saveTasks()) {
         closeDialog();
         renderTasks();
+    } else {
+        tasks = oldTasks;
     }
 }
 
-/* ==========================================
+/* =========================================
    DELETE TASK
-========================================== */
+========================================= */
 
 function deleteTask(id) {
     const task = tasks.find(item => item.id === id);
 
-    if (!task) return;
+    if (!task || !currentUser) return;
 
-    const confirmed = confirm(
-        `Are you sure you want to delete "${task.title}"?`
-    );
+    if (!confirm(`Delete "${task.title}"?`)) return;
 
-    if (!confirmed) return;
-
-    const previousTasks = tasks;
+    const previous = tasks;
 
     tasks = tasks.filter(item => item.id !== id);
 
-    if (!saveTasks()) {
-        tasks = previousTasks;
-        return;
+    if (saveTasks()) {
+        renderTasks();
+    } else {
+        tasks = previous;
     }
-
-    renderTasks();
 }
 
-/* ==========================================
-   CHANGE TASK STATUS
-========================================== */
+/* =========================================
+   CHANGE STATUS
+========================================= */
 
 function changeStatus(id, status) {
-    if (!VALID_STATUSES.includes(status)) return;
+    if (!currentUser || !VALID_STATUSES.includes(status)) return;
 
     const task = tasks.find(item => item.id === id);
 
     if (!task) return;
 
-    const previousStatus = task.status;
-    const previousUpdatedAt = task.updatedAt;
+    const oldStatus = task.status;
+    const oldUpdated = task.updatedAt;
 
     task.status = status;
     task.updatedAt = Date.now();
 
-    if (!saveTasks()) {
-        task.status = previousStatus;
-        task.updatedAt = previousUpdatedAt;
-        return;
+    if (saveTasks()) {
+        renderTasks();
+    } else {
+        task.status = oldStatus;
+        task.updatedAt = oldUpdated;
     }
-
-    renderTasks();
 }
 
-/* ==========================================
-   FILTER TASKS
-========================================== */
+/* =========================================
+   FILTER AND SEARCH
+========================================= */
 
 function getFilteredTasks() {
     const today = getToday();
+    const query = searchQuery.toLowerCase();
 
     return tasks.filter(task => {
-        const query = searchQuery.toLowerCase();
-
         const matchesSearch =
             task.title.toLowerCase().includes(query) ||
             task.description.toLowerCase().includes(query);
@@ -370,29 +687,25 @@ function getFilteredTasks() {
                 break;
 
             case "upcoming":
-                matchesFilter = task.date > today &&
-                    task.status !== "done";
+                matchesFilter =
+                    task.date > today && task.status !== "done";
                 break;
 
             case "completed":
                 matchesFilter = task.status === "done";
                 break;
-
-            default:
-                matchesFilter = true;
         }
 
         return matchesSearch && matchesFilter;
     });
 }
 
-/* ==========================================
-   RENDER TASK CARD
-========================================== */
+/* =========================================
+   CREATE TASK CARD
+========================================= */
 
 function createTaskCard(task) {
     const card = document.createElement("article");
-
     card.className = "task-card";
 
     const safeTitle = escapeHTML(task.title);
@@ -400,59 +713,41 @@ function createTaskCard(task) {
     const safeDate = escapeHTML(formatDate(task.date));
     const safePriority = escapeHTML(task.priority);
 
-    const priorityClass = task.priority.toLowerCase();
+    const labels = {
+        todo: "To Do",
+        progress: "In Progress",
+        done: "Completed"
+    };
 
-    let statusOptions = "";
-
-    VALID_STATUSES.forEach(status => {
-        const labels = {
-            todo: "To Do",
-            progress: "In Progress",
-            done: "Completed"
-        };
-
-        statusOptions += `
-            <option value="${status}"
-                ${task.status === status ? "selected" : ""}>
-                ${labels[status]}
-            </option>
-        `;
-    });
+    const options = VALID_STATUSES.map(status => `
+        <option value="${status}"
+            ${task.status === status ? "selected" : ""}>
+            ${labels[status]}
+        </option>
+    `).join("");
 
     card.innerHTML = `
         <h4>${safeTitle}</h4>
 
-        ${safeDescription
-            ? `<p>${safeDescription}</p>`
-            : ""
-        }
+        ${safeDescription ? `<p>${safeDescription}</p>` : ""}
 
         <div class="task-meta">
-            <span class="priority ${priorityClass}">
+            <span class="priority ${task.priority.toLowerCase()}">
                 ${safePriority}
             </span>
-
-            <span class="task-date">
-                ${safeDate}
-            </span>
+            <span class="task-date">${safeDate}</span>
         </div>
 
         <div class="task-actions">
-            <button type="button" data-action="edit">
-                Edit
-            </button>
-
+            <button type="button" data-action="edit">Edit</button>
             <button type="button" class="delete-btn"
-                data-action="delete">
-                Delete
-            </button>
+                data-action="delete">Delete</button>
         </div>
 
         <label class="status-label">
             <span class="visually-hidden">Task status</span>
-            <select class="status-select" data-action="status"
-                aria-label="Change status of ${safeTitle}">
-                ${statusOptions}
+            <select class="status-select" data-action="status">
+                ${options}
             </select>
         </label>
     `;
@@ -471,116 +766,109 @@ function createTaskCard(task) {
     return card;
 }
 
-/* ==========================================
+/* =========================================
    RENDER BOARD
-========================================== */
+========================================= */
 
-function renderColumn(container, filteredTasks, status) {
+function renderColumn(container, filtered, status) {
     container.replaceChildren();
 
-    const columnTasks = filteredTasks.filter(
+    const items = filtered.filter(
         task => task.status === status
     );
 
-    if (columnTasks.length === 0) {
+    if (items.length === 0) {
         const empty = document.createElement("div");
-
         empty.className = "empty-state";
         empty.textContent = "No tasks here yet";
-
         container.appendChild(empty);
         return;
     }
 
-    columnTasks.forEach(task => {
+    items.forEach(task => {
         container.appendChild(createTaskCard(task));
     });
 }
 
 function renderTasks() {
-    const filteredTasks = getFilteredTasks();
+    if (!currentUser) return;
 
-    renderColumn(elements.todoList, filteredTasks, "todo");
-    renderColumn(elements.progressList, filteredTasks, "progress");
-    renderColumn(elements.doneList, filteredTasks, "done");
+    const filtered = getFilteredTasks();
 
-    elements.todoCount.textContent =
+    renderColumn(ui.todoList, filtered, "todo");
+    renderColumn(ui.progressList, filtered, "progress");
+    renderColumn(ui.doneList, filtered, "done");
+
+    ui.todoCount.textContent =
         tasks.filter(task => task.status === "todo").length;
 
-    elements.progressCount.textContent =
+    ui.progressCount.textContent =
         tasks.filter(task => task.status === "progress").length;
 
-    elements.doneCount.textContent =
+    ui.doneCount.textContent =
         tasks.filter(task => task.status === "done").length;
 
     const total = tasks.length;
-
     const completed = tasks.filter(
         task => task.status === "done"
     ).length;
 
-    const percentage = total === 0
-        ? 0
-        : Math.round((completed / total) * 100);
+    const percentage = total
+        ? Math.round(completed / total * 100)
+        : 0;
 
-    elements.progressValue.textContent = `${percentage}%`;
+    ui.progressValue.textContent = `${percentage}%`;
 }
 
-/* ==========================================
+/* =========================================
    NAVIGATION
-========================================== */
+========================================= */
 
-elements.navigation.forEach(button => {
+ui.navigation.forEach(button => {
     button.addEventListener("click", () => {
         activeFilter = button.dataset.filter;
 
-        elements.navigation.forEach(item => {
-            item.classList.toggle(
-                "active",
-                item === button
-            );
+        ui.navigation.forEach(item => {
+            item.classList.toggle("active", item === button);
         });
 
         renderTasks();
     });
 });
 
-/* ==========================================
+/* =========================================
    SEARCH
-========================================== */
+========================================= */
 
-elements.search.addEventListener("input", event => {
+ui.search.addEventListener("input", event => {
     searchQuery = event.target.value.trim();
     renderTasks();
 });
 
-/* ==========================================
-   EVENT LISTENERS
-========================================== */
+/* =========================================
+   DIALOG EVENTS
+========================================= */
 
-elements.addButton.addEventListener("click", () => {
-    openDialog();
+ui.addButton.addEventListener("click", () => {
+    if (currentUser) openDialog();
 });
 
-elements.cancelButton.addEventListener("click", closeDialog);
+ui.cancel.addEventListener("click", closeDialog);
 
-elements.form.addEventListener("submit", handleTaskSubmit);
+ui.form.addEventListener("submit", handleTaskSubmit);
 
-elements.dialog.addEventListener("click", event => {
-    if (event.target === elements.dialog) {
-        closeDialog();
-    }
+ui.dialog.addEventListener("click", event => {
+    if (event.target === ui.dialog) closeDialog();
 });
 
-/* ==========================================
-   APPLICATION INITIALIZATION
-========================================== */
+/* =========================================
+   APPLICATION STARTUP
+========================================= */
 
 function initializeApp() {
-    renderTasks();
+    restoreSession();
 
-    console.log("Smart To-Do Dashboard initialized.");
-    console.log(`Loaded ${tasks.length} saved task(s).`);
+    console.log("TaskFlow 2.0 initialized.");
 }
 
 initializeApp();

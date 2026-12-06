@@ -1,103 +1,99 @@
 
 # Smart To-Do Dashboard
 
-A modern and responsive task management application built using HTML, CSS, and JavaScript.
+A responsive task management dashboard built using HTML, CSS and Vanilla JavaScript, featuring demo user authentication and individual task lists.
 
-## Overview
+## Version 2.0 Features
 
-Smart To-Do Dashboard helps users organize daily activities, manage tasks, track progress, and improve productivity through a clean Kanban-style interface.
+### Authentication
+- User registration
+- Email and password login
+- Password confirmation
+- PBKDF2 password hashing using Web Crypto API
+- Login session restoration
+- Logout functionality
+- Basic email validation
 
-## Features
-
-- Create new tasks
-- Edit existing tasks
+### Task Management
+- Create tasks
+- Edit tasks
 - Delete tasks
-- Organize tasks into three statuses
-- To Do
-- In Progress
-- Completed
-- Search tasks
-- Filter tasks by date and completion status
-- Set task priorities
-- Track task completion percentage
-- Automatic browser storage using LocalStorage
-- Responsive user interface
-- Input validation
-- No database configuration required
+- To Do, In Progress and Completed columns
+- Task priority management
+- Due dates
+- Search and filtering
+- Completion percentage
 
-## Technologies Used
+### Data Management
+- Browser LocalStorage
+- Separate task storage for each demo account
+- Persistent task data after refreshing
+- Session restoration
 
-| Technology | Purpose |
-|---|---|
-| HTML5 | Application structure |
-| CSS3 | UI design and responsive styling |
-| JavaScript | Application functionality |
-| LocalStorage | Persistent browser storage |
-| Git | Version control |
-| GitHub | Source code hosting |
+## Technology Stack
+
+- HTML5
+- CSS3
+- JavaScript ES6+
+- Web Crypto API
+- LocalStorage
+- Git and GitHub
 
 ## Project Structure
 
 smart-todo-dashboard/
-│
 ├── index.html
 ├── style.css
 ├── script.js
 ├── README.md
 └── .gitignore
 
-## Installation
+## Run Locally
 
 1. Clone the repository.
+2. Open the folder in Visual Studio Code.
+3. Install the Live Server extension.
+4. Right-click index.html.
+5. Select Open with Live Server.
 
-```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-```
+## Demo Authentication
 
-2. Open the project folder in VS Code.
-
-```bash
-cd smart-todo-dashboard
-```
-
-3. Open index.html using Live Server.
-
-## How to Use
-
-1. Click Add Task.
-2. Enter a task title and description.
-3. Select a due date.
-4. Choose task priority.
-5. Select task status.
-6. Save the task.
-7. Edit, delete, search or update tasks as required.
+1. Open the application.
+2. Select Register.
+3. Enter your name, email and password.
+4. Create your account.
+5. Return to Login.
+6. Sign in using your credentials.
+7. Create and manage your tasks.
 
 ## Data Storage
 
-The application uses browser LocalStorage to save tasks.
+Account records and task lists are stored in browser LocalStorage.
 
-Tasks remain available after refreshing the page in the same browser and storage context.
+Each account has its own task storage key.
 
-Data is not synchronized between different devices or browsers.
+The current demo does not synchronize accounts or tasks between browsers or devices.
 
-## Browser Compatibility
+## Security Disclaimer
 
-Works with modern browsers supporting:
-- HTML5
-- CSS3
-- JavaScript ES6+
-- LocalStorage
-- HTML Dialog API
+This project implements demonstration-only client-side authentication.
+
+Password hashes are generated using PBKDF2 and a random salt, but browser storage and client-side JavaScript can be modified by the user.
+
+This implementation is not suitable for sensitive data, commercial authentication or production multi-user security.
+
+For production use, implement server-side authentication, authorization, secure session management and a protected database.
 
 ## Future Improvements
 
-- User authentication
-- Cloud database integration
-- Drag-and-drop task management
+- Firebase Authentication
+- Cloud Firestore
+- Password reset
+- Google Sign-In
+- Drag and drop
 - Task reminders
-- Calendar integration
 - Dark mode
-- Export tasks
+- Automated tests
 
 ## Author
 
@@ -105,4 +101,4 @@ Pramod Ajay Chaudhari
 
 ## License
 
-This project is available under the MIT License.
+MIT

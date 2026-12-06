@@ -1,16 +1,87 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Smart To-Do Dashboard - Organize your daily tasks.">
+    <meta name="description" content="Smart To-Do Dashboard - Manage your daily tasks.">
     <title>Smart To-Do Dashboard</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="app" id="app">
+
+    <!-- AUTHENTICATION -->
+    <main id="authScreen" class="auth-screen">
+        <section class="auth-card">
+            <h1 class="logo">TaskFlow<span>.</span></h1>
+            <p class="auth-subtitle">Your personal productivity workspace</p>
+
+            <div class="auth-tabs">
+                <button id="loginTab" class="auth-tab active" type="button">
+                    Login
+                </button>
+                <button id="registerTab" class="auth-tab" type="button">
+                    Register
+                </button>
+            </div>
+
+            <form id="authForm">
+                <div id="nameGroup" class="auth-field" hidden>
+                    <label for="authName">Full name</label>
+                    <input id="authName" type="text" maxlength="60"
+                        autocomplete="name" placeholder="Your name">
+                </div>
+
+                <div class="auth-field">
+                    <label for="authEmail">Email address</label>
+                    <input id="authEmail" type="email" maxlength="254"
+                        autocomplete="username" required
+                        placeholder="you@example.com">
+                </div>
+
+                <div class="auth-field">
+                    <label for="authPassword">Password</label>
+                    <input id="authPassword" type="password"
+                        minlength="8" maxlength="128"
+                        autocomplete="current-password" required
+                        placeholder="Minimum 8 characters">
+                </div>
+
+                <div id="confirmGroup" class="auth-field" hidden>
+                    <label for="confirmPassword">Confirm password</label>
+                    <input id="confirmPassword" type="password"
+                        minlength="8" maxlength="128"
+                        autocomplete="new-password"
+                        placeholder="Re-enter password">
+                </div>
+
+                <button id="authSubmit" class="primary-btn auth-submit"
+                    type="submit">Login</button>
+
+                <p id="authMessage" class="auth-message"
+                    role="status" aria-live="polite"></p>
+            </form>
+
+            <p class="demo-warning">
+                Demo authentication only. Accounts are stored in this browser
+                and are not suitable for protecting sensitive information.
+            </p>
+        </section>
+    </main>
+
+    <!-- DASHBOARD -->
+    <div class="app" id="app" hidden>
+
         <aside class="sidebar">
             <h2 class="logo">TaskFlow<span>.</span></h2>
+
+            <div class="user-panel">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <div class="user-details">
+                    <strong id="userName">User</strong>
+                    <span id="userEmail"></span>
+                </div>
+            </div>
 
             <nav>
                 <button class="nav-item active" data-filter="all">All Tasks</button>
@@ -22,6 +93,9 @@
             <div class="sidebar-bottom">
                 <p>SMART PRODUCTIVITY</p>
                 <span>Stay focused. Get things done.</span>
+                <button id="logoutBtn" class="logout-btn" type="button">
+                    <span aria-hidden="true">↪</span> Logout
+                </button>
             </div>
         </aside>
 
@@ -49,7 +123,9 @@
 
             <section class="toolbar">
                 <h2>Task Board</h2>
-                <button id="addTaskBtn" class="primary-btn">+ Add Task</button>
+                <button id="addTaskBtn" class="primary-btn" type="button">
+                    + Add Task
+                </button>
             </section>
 
             <section class="board">
@@ -80,6 +156,7 @@
         </main>
     </div>
 
+    <!-- TASK DIALOG -->
     <dialog id="taskDialog">
         <form id="taskForm">
             <h2 id="dialogTitle">Create Task</h2>
