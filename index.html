@@ -4,321 +4,199 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f2f0fa">
 
-    <meta name="description"
-        content="TaskFlow - Smart personal task management dashboard">
-
-    <meta name="theme-color" content="#d5c9ff">
-
-    <title>TaskFlow | Smart To-Do Dashboard</title>
+    <title>TaskFlow - Smart To-Do Dashboard</title>
 
     <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
 </head>
 
 <body>
 
-    <!-- =====================================
-         AUTHENTICATION SCREEN
-    ====================================== -->
+    <!-- ================= AUTHENTICATION SCREEN ================= -->
 
-    <main id="authScreen" class="auth-screen">
+    <section id="authScreen" class="auth-screen">
 
-        <section class="auth-card">
+        <div class="auth-card">
 
-            <h1 class="logo">TaskFlow<span>.</span></h1>
-
-            <p class="auth-subtitle">
-                Your personal productivity workspace
-            </p>
+            <div class="auth-brand">
+                <div class="brand-icon">✓</div>
+                <h1>TaskFlow</h1>
+                <p>Your personal productivity workspace</p>
+            </div>
 
             <div class="auth-tabs">
-
-                <button
-                    id="loginTab"
-                    class="auth-tab active"
-                    type="button">
+                <button type="button" id="loginTab" class="auth-tab active">
                     Login
                 </button>
 
-                <button
-                    id="registerTab"
-                    class="auth-tab"
-                    type="button">
+                <button type="button" id="registerTab" class="auth-tab">
                     Register
                 </button>
-
             </div>
 
             <form id="authForm">
 
-                <div id="nameGroup" class="auth-field" hidden>
-
-                    <label for="authName">Full name</label>
-
+                <div id="nameGroup" class="form-group" hidden>
+                    <label for="authName">Full Name</label>
                     <input
-                        id="authName"
                         type="text"
-                        maxlength="60"
+                        id="authName"
+                        placeholder="Enter your name"
                         autocomplete="name"
-                        placeholder="Enter your name">
-
+                    >
                 </div>
 
-                <div class="auth-field">
-
-                    <label for="authEmail">Email address</label>
-
+                <div class="form-group">
+                    <label for="authEmail">Email Address</label>
                     <input
-                        id="authEmail"
                         type="email"
-                        maxlength="254"
+                        id="authEmail"
+                        placeholder="Enter your email"
                         autocomplete="username"
                         required
-                        placeholder="you@example.com">
-
+                    >
                 </div>
 
-                <div class="auth-field">
-
+                <div class="form-group">
                     <label for="authPassword">Password</label>
-
                     <input
-                        id="authPassword"
                         type="password"
-                        minlength="8"
-                        maxlength="128"
+                        id="authPassword"
+                        placeholder="Enter password"
                         autocomplete="current-password"
                         required
-                        placeholder="Enter password">
-
+                        minlength="4"
+                    >
                 </div>
 
-                <div id="confirmGroup" class="auth-field" hidden>
-
-                    <label for="confirmPassword">
-                        Confirm password
-                    </label>
-
+                <div id="confirmGroup" class="form-group" hidden>
+                    <label for="confirmPassword">Confirm Password</label>
                     <input
-                        id="confirmPassword"
                         type="password"
-                        minlength="8"
-                        maxlength="128"
+                        id="confirmPassword"
+                        placeholder="Confirm password"
                         autocomplete="new-password"
-                        placeholder="Confirm password">
-
+                        minlength="4"
+                    >
                 </div>
 
-                <button
-                    id="authSubmit"
-                    class="primary-btn auth-submit"
-                    type="submit">
+                <p id="authMessage" class="form-message" role="alert"></p>
+
+                <button type="submit" id="authSubmit" class="primary-btn">
                     Login
                 </button>
 
-                <p
-                    id="authMessage"
-                    class="auth-message"
-                    role="status"
-                    aria-live="polite">
-                </p>
-
             </form>
 
-            <p class="demo-warning">
-                Demo authentication only. Account information is stored
-                in this browser and is not suitable for sensitive data.
+            <p class="offline-note">
+                <span>●</span> Offline storage enabled
             </p>
 
-        </section>
+        </div>
 
-    </main>
-
-
-    <!-- =====================================
-         MAIN APPLICATION
-    ====================================== -->
-
-    <div class="app" id="app" hidden>
+    </section>
 
 
-        <!-- =================================
-             LEFT SIDEBAR
-        ================================== -->
+    <!-- ================= MAIN APPLICATION ================= -->
 
-        <aside class="sidebar">
+    <main id="app" class="app-container" hidden>
+
+        <!-- LEFT SIDEBAR -->
+
+        <aside class="sidebar" id="sidebar">
 
             <div class="sidebar-brand">
+                <div class="brand-icon">✓</div>
+                <h2>TaskFlow</h2>
+            </div>
+
+            <div class="sidebar-profile">
+                <div class="profile-avatar" id="userAvatar">U</div>
+
+                <div class="profile-details">
+                    <strong id="userName">User</strong>
+                    <small id="userEmail">user@email.com</small>
+                </div>
+            </div>
+
+            <nav class="sidebar-navigation">
+
+                <p class="sidebar-heading">WORKSPACE</p>
 
                 <button
-                    class="menu-toggle"
                     type="button"
-                    aria-label="Toggle navigation">
-                    ☰
+                    class="sidebar-link active"
+                    data-page="dashboard"
+                >
+                    <span>▦</span> Dashboard
                 </button>
 
-                <h2 class="logo">Todo App</h2>
-
-            </div>
-
-
-            <!-- Account -->
-
-            <div class="sidebar-section">
-
-                <button class="sidebar-link" type="button">
-
-                    <span class="sidebar-icon">◎</span>
-
-                    <span>Account</span>
-
-                    <span class="sidebar-arrow">›</span>
-
+                <button
+                    type="button"
+                    class="sidebar-link"
+                    data-page="calendar"
+                >
+                    <span>▣</span> Calendar
                 </button>
 
-                <div class="account-profile">
-
-                    <div class="user-avatar" id="userAvatar">
-                        U
-                    </div>
-
-                    <div class="user-details">
-
-                        <strong id="userName">User</strong>
-
-                        <span id="userEmail">
-                            user@example.com
-                        </span>
-
-                    </div>
-
-                </div>
-
-                <button class="sidebar-link" type="button">
-
-                    <span class="sidebar-icon">⚙</span>
-
-                    <span>General</span>
-
-                    <span class="sidebar-arrow">›</span>
-
+                <button
+                    type="button"
+                    class="sidebar-link"
+                    data-page="productivity"
+                >
+                    <span>◷</span> Productivity
                 </button>
 
-                <button class="sidebar-link" type="button">
-
-                    <span class="sidebar-icon">▦</span>
-
-                    <span>Calendar</span>
-
-                    <span class="sidebar-arrow">›</span>
-
+                <button
+                    type="button"
+                    class="sidebar-link"
+                    data-page="reminders"
+                >
+                    <span>♧</span> Reminders
                 </button>
 
-            </div>
 
+                <p class="sidebar-heading">PREFERENCES</p>
 
-            <div class="sidebar-divider"></div>
-
-
-            <!-- Productivity -->
-
-            <div class="sidebar-section">
-
-                <button class="sidebar-link" type="button">
-
-                    <span class="sidebar-icon">♧</span>
-
-                    <span>Productivity</span>
-
-                    <span class="sidebar-arrow">›</span>
-
+                <button
+                    type="button"
+                    class="sidebar-link"
+                    data-page="settings"
+                >
+                    <span>⚙</span> Settings
                 </button>
 
-                <button class="sidebar-link" type="button">
-
-                    <span class="sidebar-icon">▤</span>
-
-                    <span>Reminders</span>
-
-                    <span class="sidebar-arrow">›</span>
-
+                <button
+                    type="button"
+                    class="sidebar-link"
+                    data-page="help"
+                >
+                    <span>?</span> Help & Feedback
                 </button>
 
-                <button class="sidebar-link" type="button">
-
-                    <span class="sidebar-icon">☼</span>
-
-                    <span>Theme</span>
-
-                    <span class="sidebar-arrow">›</span>
-
+                <button
+                    type="button"
+                    class="sidebar-link"
+                    data-page="about"
+                >
+                    <span>ⓘ</span> About TaskFlow
                 </button>
 
-            </div>
-
-
-            <div class="sidebar-divider"></div>
-
-
-            <!-- Other navigation -->
-
-            <div class="sidebar-section">
-
-                <button class="sidebar-link" type="button">
-
-                    <span class="sidebar-icon">ⓘ</span>
-
-                    <span>Help & Feedback</span>
-
-                    <span class="sidebar-arrow">›</span>
-
-                </button>
-
-                <button class="sidebar-link" type="button">
-
-                    <span class="sidebar-icon">ⓘ</span>
-
-                    <span>About</span>
-
-                    <span class="sidebar-arrow">›</span>
-
-                </button>
-
-                <button class="sidebar-link" type="button">
-
-                    <span class="sidebar-icon">☷</span>
-
-                    <span>What's New</span>
-
-                    <span class="sidebar-arrow">›</span>
-
-                </button>
-
-                <button class="sidebar-link" type="button">
-
-                    <span class="sidebar-icon">⟳</span>
-
-                    <span>Sync</span>
-
-                    <span class="sidebar-arrow">›</span>
-
-                </button>
-
-            </div>
-
-
-            <!-- Sidebar bottom -->
+            </nav>
 
             <div class="sidebar-bottom">
 
-                <p>SMART PRODUCTIVITY</p>
+                <div class="storage-status">
+                    <span class="status-dot"></span>
+                    <div>
+                        <strong>Local Storage</strong>
+                        <small>Data saved on this device</small>
+                    </div>
+                </div>
 
-                <span>Stay focused. Get things done.</span>
-
-                <button
-                    id="logoutBtn"
-                    class="logout-btn"
-                    type="button">
+                <button type="button" id="logoutBtn" class="logout-btn">
                     ↪ Logout
                 </button>
 
@@ -327,114 +205,421 @@
         </aside>
 
 
-        <!-- =================================
-             MAIN DASHBOARD
-        ================================== -->
+        <!-- ================= MAIN CONTENT ================= -->
 
-        <main class="main">
-
+        <section class="main-content">
 
             <!-- TOP HEADER -->
 
-            <header class="topbar">
+            <header class="top-header">
 
-                <div class="topbar-search">
+                <div class="header-left">
 
-                    <input
-                        id="searchInput"
-                        type="search"
-                        placeholder="Search tasks..."
-                        aria-label="Search tasks">
+                    <button
+                        type="button"
+                        id="menuToggle"
+                        class="icon-btn menu-toggle"
+                        aria-label="Toggle sidebar"
+                    >
+                        ☰
+                    </button>
 
-                    <span class="search-icon">⌕</span>
+                    <div>
+                        <p class="header-greeting">Welcome back!</p>
+                        <h1 id="pageTitle">Dashboard</h1>
+                    </div>
 
                 </div>
 
-                <div class="topbar-actions">
+                <div class="header-right">
 
-                    <button
-                        class="header-icon"
-                        type="button"
-                        aria-label="Notifications">
-                        ♧
-                    </button>
-
-                    <button
-                        class="header-icon"
-                        type="button"
-                        aria-label="Calendar">
-                        ▦
-                    </button>
-
-                    <div
-                        class="user-avatar header-avatar"
-                        id="headerAvatar">
-                        U
+                    <div class="search-box">
+                        <span>⌕</span>
+                        <input
+                            type="search"
+                            id="searchInput"
+                            placeholder="Search tasks..."
+                            aria-label="Search tasks"
+                        >
                     </div>
 
                     <button
+                        type="button"
                         id="exportBtn"
-                        class="export-btn"
-                        type="button">
-                        Export Data ↑
+                        class="secondary-btn"
+                    >
+                        ↓ Export
                     </button>
+
+                    <div class="header-avatar" id="headerAvatar">
+                        U
+                    </div>
 
                 </div>
 
             </header>
 
 
-            <!-- PAGE NAVIGATION -->
+            <!-- ================= DASHBOARD PAGE ================= -->
 
-            <section class="page-navigation">
+            <section id="dashboardPage" class="page-section active">
 
-                <div class="page-tabs">
-
-                    <button
-                        class="page-tab active"
-                        type="button"
-                        data-view="all">
-                        All
-                    </button>
+                <div class="dashboard-intro">
+                    <div>
+                        <h2>My Workspace</h2>
+                        <p>Organize your work and stay productive.</p>
+                    </div>
 
                     <button
-                        class="page-tab"
                         type="button"
-                        data-view="overview">
-                        Overview
+                        id="addTaskBtn"
+                        class="primary-btn add-task-btn"
+                    >
+                        + Add New Task
                     </button>
+                </div>
 
-                    <button
-                        class="page-tab"
-                        type="button"
-                        data-view="project">
-                        Project
-                    </button>
 
-                    <button
-                        class="page-tab"
-                        type="button"
-                        data-view="list">
-                        List
-                    </button>
+                <!-- SUMMARY CARDS -->
+
+                <div class="summary-grid">
+
+                    <article class="summary-card">
+                        <div class="summary-icon">▦</div>
+                        <p>Total Tasks</p>
+                        <h2 id="totalCount">0</h2>
+                    </article>
+
+                    <article class="summary-card">
+                        <div class="summary-icon">◷</div>
+                        <p>In Progress</p>
+                        <h2 id="progressCount">0</h2>
+                    </article>
+
+                    <article class="summary-card">
+                        <div class="summary-icon">✓</div>
+                        <p>Completed</p>
+                        <h2 id="doneCount">0</h2>
+                    </article>
+
+                    <article class="summary-card">
+                        <div class="summary-icon">!</div>
+                        <p>Pending</p>
+                        <h2 id="todoCount">0</h2>
+                    </article>
 
                 </div>
 
 
-                <div class="page-controls">
+                <!-- TASK TOOLBAR -->
 
-                    <button
-                        id="filterToggle"
-                        class="control-button"
-                        type="button">
-                        ☰ Filters
+                <div class="task-toolbar">
+
+                    <div class="toolbar-tabs">
+                        <button
+                            type="button"
+                            class="page-tab active"
+                            data-filter="all"
+                        >
+                            All Tasks
+                        </button>
+
+                        <button
+                            type="button"
+                            class="page-tab"
+                            data-filter="today"
+                        >
+                            Today
+                        </button>
+
+                        <button
+                            type="button"
+                            class="page-tab"
+                            data-filter="upcoming"
+                        >
+                            Upcoming
+                        </button>
+
+                        <button
+                            type="button"
+                            class="page-tab"
+                            data-filter="completed"
+                        >
+                            Completed
+                        </button>
+                    </div>
+
+                    <div class="toolbar-actions">
+
+                        <select id="filterToggle" aria-label="Filter tasks">
+                            <option value="all">All Priorities</option>
+                            <option value="high">High Priority</option>
+                            <option value="medium">Medium Priority</option>
+                            <option value="low">Low Priority</option>
+                        </select>
+
+                        <select id="sortToggle" aria-label="Sort tasks">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="dueDate">Due Date</option>
+                            <option value="priority">Priority</option>
+                            <option value="alphabetical">Alphabetical</option>
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <!-- KANBAN BOARD -->
+
+                <div class="kanban-board">
+
+                    <!-- TO DO COLUMN -->
+
+                    <section class="kanban-column todo-column">
+
+                        <div class="column-header">
+                            <div>
+                                <span class="column-indicator todo-indicator"></span>
+                                <h3>To Do</h3>
+                                <span id="todoColumnCount" class="column-count">0</span>
+                            </div>
+
+                            <button
+                                type="button"
+                                class="column-add"
+                                data-new-status="todo"
+                                aria-label="Add task to To Do"
+                            >
+                                +
+                            </button>
+                        </div>
+
+                        <div id="todoList" class="task-list">
+                            <p class="empty-state">No tasks yet.</p>
+                        </div>
+
+                    </section>
+
+
+                    <!-- IN PROGRESS COLUMN -->
+
+                    <section class="kanban-column progress-column">
+
+                        <div class="column-header">
+                            <div>
+                                <span class="column-indicator progress-indicator"></span>
+                                <h3>In Progress</h3>
+                                <span id="progressColumnCount" class="column-count">0</span>
+                            </div>
+
+                            <button
+                                type="button"
+                                class="column-add"
+                                data-new-status="inprogress"
+                                aria-label="Add task in progress"
+                            >
+                                +
+                            </button>
+                        </div>
+
+                        <div id="progressList" class="task-list">
+                            <p class="empty-state">No tasks in progress.</p>
+                        </div>
+
+                    </section>
+
+
+                    <!-- COMPLETED COLUMN -->
+
+                    <section class="kanban-column done-column">
+
+                        <div class="column-header">
+                            <div>
+                                <span class="column-indicator done-indicator"></span>
+                                <h3>Done</h3>
+                                <span id="doneColumnCount" class="column-count">0</span>
+                            </div>
+
+                            <button
+                                type="button"
+                                class="column-add"
+                                data-new-status="done"
+                                aria-label="Add completed task"
+                            >
+                                +
+                            </button>
+                        </div>
+
+                        <div id="doneList" class="task-list">
+                            <p class="empty-state">No completed tasks.</p>
+                        </div>
+
+                    </section>
+
+                </div>
+
+            </section>
+
+
+            <!-- ================= CALENDAR PAGE ================= -->
+
+            <section id="calendarPage" class="page-section" hidden>
+
+                <div class="section-heading">
+                    <h2>Calendar</h2>
+                    <p>View your tasks by date.</p>
+                </div>
+
+                <div class="calendar-card">
+
+                    <div class="calendar-header">
+
+                        <button
+                            type="button"
+                            id="previousMonth"
+                            class="icon-btn"
+                            aria-label="Previous month"
+                        >
+                            ‹
+                        </button>
+
+                        <h3 id="calendarMonth">Month Year</h3>
+
+                        <button
+                            type="button"
+                            id="nextMonth"
+                            class="icon-btn"
+                            aria-label="Next month"
+                        >
+                            ›
+                        </button>
+
+                    </div>
+
+                    <div class="calendar-weekdays">
+                        <span>Sun</span>
+                        <span>Mon</span>
+                        <span>Tue</span>
+                        <span>Wed</span>
+                        <span>Thu</span>
+                        <span>Fri</span>
+                        <span>Sat</span>
+                    </div>
+
+                    <div id="calendarDays" class="calendar-days"></div>
+
+                </div>
+
+                <div id="calendarTaskList" class="calendar-task-list">
+                    <h3>Selected Date Tasks</h3>
+                    <p>Select a date to view its tasks.</p>
+                </div>
+
+            </section>
+
+
+            <!-- ================= PRODUCTIVITY PAGE ================= -->
+
+            <section id="productivityPage" class="page-section" hidden>
+
+                <div class="section-heading">
+                    <h2>Productivity Overview</h2>
+                    <p>Track your task completion and progress.</p>
+                </div>
+
+                <div class="productivity-grid">
+
+                    <article class="productivity-card">
+                        <h3>Completion Rate</h3>
+                        <div class="progress-track">
+                            <div
+                                id="progressValue"
+                                class="progress-fill"
+                                style="width: 0%"
+                            ></div>
+                        </div>
+                        <strong id="completionPercentage">0%</strong>
+                    </article>
+
+                    <article class="productivity-card">
+                        <h3>Task Statistics</h3>
+                        <p>Total: <strong id="statsTotal">0</strong></p>
+                        <p>Completed: <strong id="statsCompleted">0</strong></p>
+                        <p>Pending: <strong id="statsPending">0</strong></p>
+                    </article>
+
+                </div>
+
+            </section>
+
+
+            <!-- ================= REMINDERS PAGE ================= -->
+
+            <section id="remindersPage" class="page-section" hidden>
+
+                <div class="section-heading">
+                    <h2>Reminders</h2>
+                    <p>Tasks with upcoming or overdue due dates.</p>
+                </div>
+
+                <div id="remindersList" class="reminders-list">
+                    <p class="empty-state">No reminders available.</p>
+                </div>
+
+            </section>
+
+
+            <!-- ================= SETTINGS PAGE ================= -->
+
+            <section id="settingsPage" class="page-section" hidden>
+
+                <div class="section-heading">
+                    <h2>Settings</h2>
+                    <p>Manage your local TaskFlow application.</p>
+                </div>
+
+                <div class="settings-card">
+
+                    <h3>Profile</h3>
+
+                    <div class="form-group">
+                        <label for="settingsName">Display Name</label>
+                        <input type="text" id="settingsName">
+                    </div>
+
+                    <button type="button" id="saveProfileBtn" class="primary-btn">
+                        Save Profile
                     </button>
 
-                    <button
-                        id="sortToggle"
-                        class="control-button"
-                        type="button">
-                        ⇅ Sort
+                </div>
+
+                <div class="settings-card">
+
+                    <h3>Local Data Management</h3>
+
+                    <p>
+                        Your tasks and profile are stored in this browser.
+                    </p>
+
+                    <button type="button" id="backupBtn" class="secondary-btn">
+                        Export Backup
+                    </button>
+
+                    <label for="restoreInput" class="secondary-btn restore-label">
+                        Import Backup
+                    </label>
+
+                    <input
+                        type="file"
+                        id="restoreInput"
+                        accept=".json,application/json"
+                        hidden
+                    >
+
+                    <button type="button" id="clearDataBtn" class="danger-btn">
+                        Clear My Tasks
                     </button>
 
                 </div>
@@ -442,367 +627,158 @@
             </section>
 
 
-            <!-- =================================
-                 TASK BOARD AND RIGHT SIDEBAR
-            ================================== -->
+            <!-- ================= HELP PAGE ================= -->
 
-            <div class="dashboard-layout">
+            <section id="helpPage" class="page-section" hidden>
 
+                <div class="section-heading">
+                    <h2>Help & Feedback</h2>
+                    <p>Learn how to use TaskFlow.</p>
+                </div>
 
-                <!-- TASK BOARD -->
+                <div class="settings-card">
+                    <h3>How does TaskFlow save my tasks?</h3>
+                    <p>
+                        TaskFlow uses your browser's LocalStorage.
+                        Your data stays on this device and browser.
+                    </p>
+                </div>
 
-                <section class="board">
-
-
-                    <!-- TO DO COLUMN -->
-
-                    <div class="column todo-column">
-
-                        <div class="column-heading">
-
-                            <h3>
-                                <span class="status-dot"></span>
-                                To do List
-                            </h3>
-
-                            <span
-                                id="todoCount"
-                                class="column-count">
-                                0 Total
-                            </span>
-
-                        </div>
-
-
-                        <button
-                            class="column-add"
-                            type="button"
-                            data-new-status="todo">
-                            + Add New Task
-                        </button>
-
-
-                        <div
-                            class="task-list"
-                            id="todoList">
-                        </div>
-
-                    </div>
-
-
-
-                    <!-- IN PROGRESS COLUMN -->
-
-                    <div class="column progress-column">
-
-                        <div class="column-heading">
-
-                            <h3>
-                                <span class="status-dot"></span>
-                                In Progress
-                            </h3>
-
-                            <span
-                                id="progressCount"
-                                class="column-count">
-                                0 Total
-                            </span>
-
-                        </div>
-
-
-                        <button
-                            class="column-add"
-                            type="button"
-                            data-new-status="progress">
-                            + Add New Task
-                        </button>
-
-
-                        <div
-                            class="task-list"
-                            id="progressList">
-                        </div>
-
-                    </div>
-
-
-
-                    <!-- COMPLETED COLUMN -->
-
-                    <div class="column done-column">
-
-                        <div class="column-heading">
-
-                            <h3>
-                                <span class="status-dot"></span>
-                                Done
-                            </h3>
-
-                            <span
-                                id="doneCount"
-                                class="column-count">
-                                0 Total
-                            </span>
-
-                        </div>
-
-
-                        <button
-                            class="column-add"
-                            type="button"
-                            data-new-status="done">
-                            + Add New Task
-                        </button>
-
-
-                        <div
-                            class="task-list"
-                            id="doneList">
-                        </div>
-
-                    </div>
-
-
-                </section>
-
-
-                <!-- =================================
-                     RIGHT SIDEBAR
-                ================================== -->
-
-                <aside class="right-sidebar">
-
-
-                    <!-- CALENDAR -->
-
-                    <section class="calendar-card">
-
-                        <div class="widget-heading">
-
-                            <h3>Calendar</h3>
-
-                        </div>
-
-                        <div class="calendar-month">
-
-                            <button
-                                id="previousMonth"
-                                type="button"
-                                aria-label="Previous month">
-                                ‹
-                            </button>
-
-                            <strong id="calendarMonth">
-                                Calendar
-                            </strong>
-
-                            <button
-                                id="nextMonth"
-                                type="button"
-                                aria-label="Next month">
-                                ›
-                            </button>
-
-                        </div>
-
-
-                        <div class="calendar-grid">
-
-                            <span>Su</span>
-                            <span>Mo</span>
-                            <span>Tu</span>
-                            <span>We</span>
-                            <span>Th</span>
-                            <span>Fr</span>
-                            <span>Sa</span>
-
-                        </div>
-
-
-                        <div
-                            id="calendarDays"
-                            class="calendar-days">
-                        </div>
-
-                    </section>
-
-
-                    <!-- TODAY'S PROJECT -->
-
-                    <section class="today-project-card">
-
-                        <div class="widget-heading">
-
-                            <h3>Today's Project</h3>
-
-                        </div>
-
-
-                        <div class="today-project-list">
-
-                            <article class="mini-project">
-
-                                <h4>Website Design</h4>
-
-                                <p>Wireframing, Colors, Fonts</p>
-
-                            </article>
-
-
-                            <article class="mini-project">
-
-                                <h4>Responsive Design</h4>
-
-                                <p>Wireframing, Colors, Fonts</p>
-
-                            </article>
-
-
-                            <article class="mini-project">
-
-                                <h4>Wireframe Design</h4>
-
-                                <p>Wireframing, Colors, Fonts</p>
-
-                            </article>
-
-
-                            <article class="mini-project">
-
-                                <h4>Mobile App Design</h4>
-
-                                <p>Wireframing, Colors, Fonts</p>
-
-                            </article>
-
-                        </div>
-
-                    </section>
-
-
-                    <!-- PRODUCTIVITY -->
-
-                    <section class="productivity-card">
-
-                        <h3>Productivity</h3>
-
-                        <div class="productivity-progress">
-
-                            <strong id="progressValue">0%</strong>
-
-                            <span>Tasks completed</span>
-
-                        </div>
-
-                    </section>
-
-
-                </aside>
+                <div class="settings-card">
+                    <h3>Can I use TaskFlow offline?</h3>
+                    <p>
+                        Yes. Once the application files are available
+                        on your device, its core features can work offline.
+                    </p>
+                </div>
+
+            </section>
+
+
+            <!-- ================= ABOUT PAGE ================= -->
+
+            <section id="aboutPage" class="page-section" hidden>
+
+                <div class="section-heading">
+                    <h2>About TaskFlow</h2>
+                    <p>Your personal offline productivity manager.</p>
+                </div>
+
+                <div class="settings-card">
+                    <h3>TaskFlow 3.0</h3>
+                    <p>
+                        A browser-based task management application
+                        built with HTML, CSS, JavaScript and LocalStorage.
+                    </p>
+                    <p>Version: 3.0</p>
+                    <p>Storage: LocalStorage</p>
+                    <p>Mode: Offline</p>
+                </div>
+
+            </section>
+
+
+            <!-- FOOTER -->
+
+            <footer class="app-footer">
+                <p>TaskFlow © 2026 · Your tasks, your device.</p>
+            </footer>
+
+        </section>
+
+    </main>
+
+
+    <!-- ================= ADD / EDIT TASK DIALOG ================= -->
+
+    <dialog id="taskDialog" class="task-dialog">
+
+        <form id="taskForm" method="dialog">
+
+            <div class="dialog-header">
+                <div>
+                    <h2 id="dialogTitle">Create New Task</h2>
+                    <p>Add details to organize your work.</p>
+                </div>
+
+                <button
+                    type="button"
+                    id="closeDialogBtn"
+                    class="icon-btn"
+                    aria-label="Close dialog"
+                >
+                    ×
+                </button>
+            </div>
+
+
+            <input type="hidden" id="taskId">
+
+            <div class="form-group">
+                <label for="taskTitle">Task Title *</label>
+                <input
+                    type="text"
+                    id="taskTitle"
+                    placeholder="What do you need to do?"
+                    maxlength="120"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="taskDescription">Description</label>
+                <textarea
+                    id="taskDescription"
+                    rows="4"
+                    maxlength="1000"
+                    placeholder="Add task details..."
+                ></textarea>
+            </div>
+
+            <div class="form-row">
+
+                <div class="form-group">
+                    <label for="taskDate">Due Date</label>
+                    <input type="date" id="taskDate">
+                </div>
+
+                <div class="form-group">
+                    <label for="taskPriority">Priority</label>
+                    <select id="taskPriority">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
 
             </div>
 
-        </main>
+            <div class="form-group">
+                <label for="taskStatus">Task Status</label>
+                <select id="taskStatus">
+                    <option value="todo">To Do</option>
+                    <option value="inprogress">In Progress</option>
+                    <option value="done">Done</option>
+                </select>
+            </div>
 
-    </div>
-
-
-
-    <!-- =====================================
-         TASK CREATE / EDIT DIALOG
-    ====================================== -->
-
-    <dialog id="taskDialog">
-
-        <form id="taskForm">
-
-            <h2 id="dialogTitle">Create Task</h2>
-
-
-            <label for="taskTitle">
-                Task title
-            </label>
-
-            <input
-                id="taskTitle"
-                type="text"
-                maxlength="100"
-                required
-                placeholder="Enter task title">
-
-
-            <label for="taskDescription">
-                Description
-            </label>
-
-            <textarea
-                id="taskDescription"
-                maxlength="500"
-                placeholder="Task details">
-            </textarea>
-
-
-            <label for="taskDate">
-                Due date
-            </label>
-
-            <input
-                id="taskDate"
-                type="date"
-                required>
-
-
-            <label for="taskPriority">
-                Priority
-            </label>
-
-            <select id="taskPriority">
-
-                <option value="Low">Low</option>
-
-                <option value="Medium" selected>
-                    Medium
-                </option>
-
-                <option value="High">
-                    High
-                </option>
-
-            </select>
-
-
-            <label for="taskStatus">
-                Status
-            </label>
-
-            <select id="taskStatus">
-
-                <option value="todo">
-                    To Do
-                </option>
-
-                <option value="progress">
-                    In Progress
-                </option>
-
-                <option value="done">
-                    Completed
-                </option>
-
-            </select>
-
+            <div id="taskMessage" class="form-message" role="alert"></div>
 
             <div class="dialog-actions">
 
                 <button
+                    type="button"
                     id="cancelBtn"
-                    type="button">
+                    class="secondary-btn"
+                >
                     Cancel
                 </button>
 
                 <button
                     type="submit"
-                    class="primary-btn">
+                    id="saveTaskBtn"
+                    class="primary-btn"
+                >
                     Save Task
                 </button>
 
@@ -813,9 +789,51 @@
     </dialog>
 
 
-    <!-- APPLICATION JAVASCRIPT -->
+    <!-- ================= CONFIRMATION DIALOG ================= -->
 
-    <script src="script.js"></script>
+    <dialog id="confirmDialog" class="confirm-dialog">
+
+        <div class="confirm-content">
+
+            <h2 id="confirmTitle">Confirm Action</h2>
+
+            <p id="confirmMessage">
+                Are you sure you want to continue?
+            </p>
+
+            <div class="dialog-actions">
+
+                <button
+                    type="button"
+                    id="confirmCancelBtn"
+                    class="secondary-btn"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    id="confirmActionBtn"
+                    class="danger-btn"
+                >
+                    Confirm
+                </button>
+
+            </div>
+
+        </div>
+
+    </dialog>
+
+
+    <!-- ================= TOAST NOTIFICATIONS ================= -->
+
+    <div
+        id="toastContainer"
+        class="toast-container"
+        aria-live="polite"
+        aria-atomic="true"
+    ></div>
 
 </body>
 </html>

@@ -2,153 +2,257 @@
 "use strict";
 
 /* =========================================================
-   TASKFLOW - SMART TODO DASHBOARD
-   VERSION 3.0
-
-   Technologies:
-   HTML5, CSS3, JavaScript, Web Crypto API, LocalStorage
-
-   Features:
-   Authentication, Task CRUD, Calendar, Search,
-   Filtering, Sorting, Progress, Export and User Sessions.
-
-   NOTE:
-   This is demonstration-only browser authentication.
+   TASKFLOW 3.0
+   Offline Task Management Application
+   HTML + CSS + JavaScript + LocalStorage
 ========================================================= */
 
 
 /* =========================================================
-   1. CONFIGURATION
+   1. CONFIGURATION AND STORAGE
 ========================================================= */
 
 const CONFIG = {
-    accountKey: "taskflow.demo.accounts.v1",
-    sessionKey: "taskflow.demo.session.v1",
-    taskPrefix: "taskflow.tasks.",
-    taskVersion: ".v1",
-    passwordIterations: 310000,
-    maxTaskTitle: 100,
-    maxDescription: 500
+    usersKey: "taskflow_users_v3",
+    sessionKey: "taskflow_session_v3",
+    taskPrefix: "taskflow_tasks_v3_",
+    profilePrefix: "taskflow_profile_v3_",
+    iterations: 150000,
+    version: 3
 };
 
-const VALID_STATUSES = ["todo", "progress", "done"];
-const VALID_PRIORITIES = ["Low", "Medium", "High"];
-
-const STATUS_LABELS = {
-    todo: "To Do",
-    progress: "In Progress",
-    done: "Completed"
+const STATUS = {
+    TODO: "todo",
+    PROGRESS: "inprogress",
+    DONE: "done"
 };
 
-const PRIORITY_WEIGHT = {
-    High: 3,
-    Medium: 2,
-    Low: 1
-};
-
-
-/* =========================================================
-   2. DOM ELEMENTS
-========================================================= */
-
-const $ = id => document.getElementById(id);
-
-const ui = {
-    authScreen: $("authScreen"),
-    app: $("app"),
-
-    authForm: $("authForm"),
-    loginTab: $("loginTab"),
-    registerTab: $("registerTab"),
-    authSubmit: $("authSubmit"),
-    authMessage: $("authMessage"),
-
-    nameGroup: $("nameGroup"),
-    confirmGroup: $("confirmGroup"),
-
-    authName: $("authName"),
-    authEmail: $("authEmail"),
-    authPassword: $("authPassword"),
-    confirmPassword: $("confirmPassword"),
-
-    logoutBtn: $("logoutBtn"),
-    userName: $("userName"),
-    userEmail: $("userEmail"),
-    userAvatar: $("userAvatar"),
-    headerAvatar: $("headerAvatar"),
-
-    addTaskBtn: $("addTaskBtn"),
-    exportBtn: $("exportBtn"),
-
-    taskDialog: $("taskDialog"),
-    taskForm: $("taskForm"),
-    dialogTitle: $("dialogTitle"),
-
-    taskTitle: $("taskTitle"),
-    taskDescription: $("taskDescription"),
-    taskDate: $("taskDate"),
-    taskPriority: $("taskPriority"),
-    taskStatus: $("taskStatus"),
-
-    cancelBtn: $("cancelBtn"),
-
-    searchInput: $("searchInput"),
-
-    todoList: $("todoList"),
-    progressList: $("progressList"),
-    doneList: $("doneList"),
-
-    todoCount: $("todoCount"),
-    progressCount: $("progressCount"),
-    doneCount: $("doneCount"),
-
-    progressValue: $("progressValue"),
-
-    calendarMonth: $("calendarMonth"),
-    calendarDays: $("calendarDays"),
-    previousMonth: $("previousMonth"),
-    nextMonth: $("nextMonth"),
-
-    filterToggle: $("filterToggle"),
-    sortToggle: $("sortToggle"),
-
-    pageTabs: document.querySelectorAll(".page-tab"),
-    columnButtons: document.querySelectorAll("[data-new-status]"),
-    sidebarLinks: document.querySelectorAll(".sidebar-link"),
-
-    menuToggle: document.querySelector(".menu-toggle")
-};
-
-
-/* =========================================================
-   3. APPLICATION STATE
-========================================================= */
+const PRIORITIES = ["low", "medium", "high"];
 
 let currentUser = null;
-let tasks = [];
+let currentTasks = [];
 
-let authMode = "login";
-let editingTaskId = null;
-
-let activeFilter = "all";
-let searchQuery = "";
-let sortMode = "date";
-
-let selectedCalendarDate = null;
+let activePage = "dashboard";
+let activeTaskFilter = "all";
+let activePriorityFilter = "all";
+let activeSort = "newest";
 
 let calendarDate = new Date();
-calendarDate = new Date(
-    calendarDate.getFullYear(),
-    calendarDate.getMonth(),
-    1
-);
+let selectedCalendarDate = getLocalDateString(new Date());
+
+let confirmCallback = null;
 
 
 /* =========================================================
-   4. STORAGE UTILITIES
+   2. HTML ELEMENT REFERENCES
 ========================================================= */
 
-function readJSON(key, fallback) {
+const ui = {
+    authScreen: document.getElementById("authScreen"),
+    app: document.getElementById("app"),
+
+    authForm: document.getElementById("authForm"),
+    loginTab: document.getElementById("loginTab"),
+    registerTab: document.getElementById("registerTab"),
+    authSubmit: document.getElementById("authSubmit"),
+    authMessage: document.getElementById("authMessage"),
+
+    nameGroup: document.getElementById("nameGroup"),
+    confirmGroup: document.getElementById("confirmGroup"),
+    authName: document.getElementById("authName"),
+    authEmail: document.getElementById("authEmail"),
+    authPassword: document.getElementById("authPassword"),
+    confirmPassword: document.getElementById("confirmPassword"),
+
+    logoutBtn: document.getElementById("logoutBtn"),
+    userName: document.getElementById("userName"),
+    userEmail: document.getElementById("userEmail"),
+    userAvatar: document.getElementById("userAvatar"),
+    headerAvatar: document.getElementById("headerAvatar"),
+
+    menuToggle: document.getElementById("menuToggle"),
+    sidebar: document.getElementById("sidebar"),
+
+    pageTitle: document.getElementById("pageTitle"),
+
+    dashboardPage: document.getElementById("dashboardPage"),
+    calendarPage: document.getElementById("calendarPage"),
+    productivityPage: document.getElementById("productivityPage"),
+    remindersPage: document.getElementById("remindersPage"),
+    settingsPage: document.getElementById("settingsPage"),
+    helpPage: document.getElementById("helpPage"),
+    aboutPage: document.getElementById("aboutPage"),
+
+    addTaskBtn: document.getElementById("addTaskBtn"),
+    exportBtn: document.getElementById("exportBtn"),
+
+    taskDialog: document.getElementById("taskDialog"),
+    taskForm: document.getElementById("taskForm"),
+    dialogTitle: document.getElementById("dialogTitle"),
+    taskId: document.getElementById("taskId"),
+    taskTitle: document.getElementById("taskTitle"),
+    taskDescription: document.getElementById("taskDescription"),
+    taskDate: document.getElementById("taskDate"),
+    taskPriority: document.getElementById("taskPriority"),
+    taskStatus: document.getElementById("taskStatus"),
+    taskMessage: document.getElementById("taskMessage"),
+    saveTaskBtn: document.getElementById("saveTaskBtn"),
+    cancelBtn: document.getElementById("cancelBtn"),
+    closeDialogBtn: document.getElementById("closeDialogBtn"),
+
+    confirmDialog: document.getElementById("confirmDialog"),
+    confirmTitle: document.getElementById("confirmTitle"),
+    confirmMessage: document.getElementById("confirmMessage"),
+    confirmCancelBtn: document.getElementById("confirmCancelBtn"),
+    confirmActionBtn: document.getElementById("confirmActionBtn"),
+
+    searchInput: document.getElementById("searchInput"),
+
+    todoList: document.getElementById("todoList"),
+    progressList: document.getElementById("progressList"),
+    doneList: document.getElementById("doneList"),
+
+    totalCount: document.getElementById("totalCount"),
+    todoCount: document.getElementById("todoCount"),
+    progressCount: document.getElementById("progressCount"),
+    doneCount: document.getElementById("doneCount"),
+
+    todoColumnCount: document.getElementById("todoColumnCount"),
+    progressColumnCount: document.getElementById("progressColumnCount"),
+    doneColumnCount: document.getElementById("doneColumnCount"),
+
+    filterToggle: document.getElementById("filterToggle"),
+    sortToggle: document.getElementById("sortToggle"),
+
+    previousMonth: document.getElementById("previousMonth"),
+    nextMonth: document.getElementById("nextMonth"),
+    calendarMonth: document.getElementById("calendarMonth"),
+    calendarDays: document.getElementById("calendarDays"),
+    calendarTaskList: document.getElementById("calendarTaskList"),
+
+    progressValue: document.getElementById("progressValue"),
+    completionPercentage: document.getElementById("completionPercentage"),
+    statsTotal: document.getElementById("statsTotal"),
+    statsCompleted: document.getElementById("statsCompleted"),
+    statsPending: document.getElementById("statsPending"),
+
+    remindersList: document.getElementById("remindersList"),
+
+    settingsName: document.getElementById("settingsName"),
+    saveProfileBtn: document.getElementById("saveProfileBtn"),
+
+    backupBtn: document.getElementById("backupBtn"),
+    restoreInput: document.getElementById("restoreInput"),
+    clearDataBtn: document.getElementById("clearDataBtn"),
+
+    toastContainer: document.getElementById("toastContainer")
+};
+
+
+/* =========================================================
+   3. GENERAL UTILITIES
+========================================================= */
+
+function getLocalDateString(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+
+function generateId() {
+    if (typeof crypto !== "undefined" && crypto.randomUUID) {
+        return crypto.randomUUID();
+    }
+
+    return (
+        Date.now().toString(36) +
+        Math.random().toString(36).substring(2, 12)
+    );
+}
+
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
+
+        return entities[character];
+    });
+}
+
+
+function showToast(message, type = "success") {
+    if (!ui.toastContainer) return;
+
+    const toast = document.createElement("div");
+
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+
+    ui.toastContainer.appendChild(toast);
+
+    setTimeout(() => {
+        toast.remove();
+    }, 3000);
+}
+
+
+function formatDate(dateString) {
+    if (!dateString) return "No due date";
+
+    const date = new Date(`${dateString}T00:00:00`);
+
+    if (Number.isNaN(date.getTime())) {
+        return "Invalid date";
+    }
+
+    return date.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+
+function safeParseJSON(value, fallback) {
+    try {
+        return JSON.parse(value);
+    } catch {
+        return fallback;
+    }
+}
+
+
+function getUserTasksKey(userId) {
+    return CONFIG.taskPrefix + userId;
+}
+
+
+function getUserProfileKey(userId) {
+    return CONFIG.profilePrefix + userId;
+}
+
+
+function getCurrentUserTasks() {
+    if (!currentUser) return [];
+
+    return currentTasks;
+}
+
+
+/* =========================================================
+   4. LOCAL STORAGE OPERATIONS
+========================================================= */
+
+function readStorage(key, fallback = null) {
     try {
         const value = localStorage.getItem(key);
 
@@ -156,168 +260,107 @@ function readJSON(key, fallback) {
             return fallback;
         }
 
-        return JSON.parse(value);
+        return safeParseJSON(value, fallback);
 
     } catch (error) {
         console.error("Storage read error:", error);
+        showToast("Unable to read browser storage.", "error");
+
         return fallback;
     }
 }
 
 
-function saveJSON(key, value) {
+function writeStorage(key, value) {
     try {
-        localStorage.setItem(
-            key,
-            JSON.stringify(value)
-        );
-
+        localStorage.setItem(key, JSON.stringify(value));
         return true;
 
     } catch (error) {
-        console.error("Storage save error:", error);
+        console.error("Storage write error:", error);
 
-        alert(
-            "Unable to save data. Please check your browser storage."
-        );
+        if (error.name === "QuotaExceededError") {
+            showToast(
+                "Storage is full. Export a backup and free some space.",
+                "error"
+            );
+        } else {
+            showToast("Unable to save data.", "error");
+        }
 
         return false;
     }
 }
 
 
-function getAccounts() {
-    const accounts = readJSON(
-        CONFIG.accountKey,
-        []
-    );
+function removeStorage(key) {
+    try {
+        localStorage.removeItem(key);
+        return true;
 
-    if (!Array.isArray(accounts)) {
-        return [];
+    } catch (error) {
+        console.error("Storage removal error:", error);
+        showToast("Unable to remove stored data.", "error");
+
+        return false;
     }
-
-    return accounts.filter(account =>
-        account &&
-        typeof account.id === "string" &&
-        typeof account.name === "string" &&
-        typeof account.email === "string" &&
-        typeof account.salt === "string" &&
-        typeof account.passwordHash === "string"
-    );
-}
-
-
-function getTaskStorageKey(userId) {
-    return (
-        CONFIG.taskPrefix +
-        userId +
-        CONFIG.taskVersion
-    );
 }
 
 
 /* =========================================================
-   5. DATE UTILITIES
+   5. PASSWORD SECURITY
 ========================================================= */
 
-function getToday() {
-    const date = new Date();
-
-    return [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0")
-    ].join("-");
-}
-
-
-function isValidDate(value) {
-    if (typeof value !== "string") {
-        return false;
-    }
-
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-
-    if (!match) {
-        return false;
-    }
-
-    const year = Number(match[1]);
-    const month = Number(match[2]);
-    const day = Number(match[3]);
-
-    const date = new Date(
-        Date.UTC(year, month - 1, day)
-    );
-
-    return (
-        date.getUTCFullYear() === year &&
-        date.getUTCMonth() === month - 1 &&
-        date.getUTCDate() === day
+function isSecureCryptoAvailable() {
+    return Boolean(
+        window.crypto &&
+        window.crypto.subtle &&
+        window.crypto.getRandomValues
     );
 }
 
 
-function formatDate(value) {
-    if (!isValidDate(value)) {
-        return "Invalid date";
-    }
-
-    const [year, month, day] = value.split("-").map(Number);
-
-    return new Intl.DateTimeFormat(undefined, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: "UTC"
-    }).format(
-        new Date(Date.UTC(year, month - 1, day))
-    );
-}
-
-
-function dateToString(year, month, day) {
-    return [
-        year,
-        String(month).padStart(2, "0"),
-        String(day).padStart(2, "0")
-    ].join("-");
-}
-
-
-/* =========================================================
-   6. PASSWORD HASHING
-========================================================= */
-
-function toBase64(bytes) {
-    let binary = "";
-
-    bytes.forEach(byte => {
-        binary += String.fromCharCode(byte);
-    });
-
-    return btoa(binary);
-}
-
-
-function fromBase64(value) {
-    return Uint8Array.from(
-        atob(value),
-        character => character.charCodeAt(0)
-    );
-}
-
-
-async function hashPassword(password, salt) {
-    if (!window.crypto?.subtle) {
+function generateSalt() {
+    if (!isSecureCryptoAvailable()) {
         throw new Error(
-            "Browser cryptography unavailable. Open the application using VS Code Live Server."
+            "Secure password hashing is unavailable. Open TaskFlow using localhost or HTTPS."
+        );
+    }
+
+    const salt = new Uint8Array(16);
+
+    crypto.getRandomValues(salt);
+
+    return Array.from(salt)
+        .map(byte => byte.toString(16).padStart(2, "0"))
+        .join("");
+}
+
+
+function hexToBytes(hex) {
+    const bytes = new Uint8Array(hex.length / 2);
+
+    for (let index = 0; index < bytes.length; index++) {
+        bytes[index] = parseInt(
+            hex.substring(index * 2, index * 2 + 2),
+            16
+        );
+    }
+
+    return bytes;
+}
+
+
+async function hashPassword(password, saltHex) {
+    if (!isSecureCryptoAvailable()) {
+        throw new Error(
+            "Secure password hashing requires localhost or HTTPS."
         );
     }
 
     const encoder = new TextEncoder();
 
-    const key = await crypto.subtle.importKey(
+    const keyMaterial = await crypto.subtle.importKey(
         "raw",
         encoder.encode(password),
         "PBKDF2",
@@ -325,243 +368,1523 @@ async function hashPassword(password, salt) {
         ["deriveBits"]
     );
 
-    const result = await crypto.subtle.deriveBits(
+    const derivedBits = await crypto.subtle.deriveBits(
         {
             name: "PBKDF2",
-            salt: fromBase64(salt),
-            iterations: CONFIG.passwordIterations,
+            salt: hexToBytes(saltHex),
+            iterations: CONFIG.iterations,
             hash: "SHA-256"
         },
-        key,
+        keyMaterial,
         256
     );
 
-    return toBase64(
-        new Uint8Array(result)
-    );
+    return Array.from(new Uint8Array(derivedBits))
+        .map(byte => byte.toString(16).padStart(2, "0"))
+        .join("");
+}
+
+
+function secureCompare(first, second) {
+    if (
+        typeof first !== "string" ||
+        typeof second !== "string" ||
+        first.length !== second.length
+    ) {
+        return false;
+    }
+
+    let result = 0;
+
+    for (let index = 0; index < first.length; index++) {
+        result |= first.charCodeAt(index) ^ second.charCodeAt(index);
+    }
+
+    return result === 0;
 }
 
 
 /* =========================================================
-   7. AUTHENTICATION UI
+   6. AUTHENTICATION UI
 ========================================================= */
 
-function showAuthMessage(message, success = false) {
-    ui.authMessage.textContent = message;
-
-    ui.authMessage.classList.toggle(
-        "success",
-        success
-    );
-}
+let authMode = "login";
 
 
 function setAuthMode(mode) {
     authMode = mode;
 
-    const registering = mode === "register";
+    const isRegister = mode === "register";
 
-    ui.loginTab.classList.toggle(
-        "active",
-        !registering
-    );
+    ui.loginTab.classList.toggle("active", !isRegister);
+    ui.registerTab.classList.toggle("active", isRegister);
 
-    ui.registerTab.classList.toggle(
-        "active",
-        registering
-    );
+    ui.nameGroup.hidden = !isRegister;
+    ui.confirmGroup.hidden = !isRegister;
 
-    ui.nameGroup.hidden = !registering;
-    ui.confirmGroup.hidden = !registering;
+    ui.authName.required = isRegister;
+    ui.confirmPassword.required = isRegister;
 
-    ui.authName.required = registering;
-    ui.confirmPassword.required = registering;
-
-    ui.authPassword.autocomplete = registering
+    ui.authPassword.autocomplete = isRegister
         ? "new-password"
         : "current-password";
 
-    ui.authForm.reset();
-
-    ui.authSubmit.textContent = registering
+    ui.authSubmit.textContent = isRegister
         ? "Create Account"
         : "Login";
 
-    showAuthMessage("");
+    ui.authMessage.textContent = "";
+    ui.authForm.reset();
 }
 
 
 function showAuthScreen() {
-    ui.app.hidden = true;
-    ui.authScreen.hidden = false;
-
     currentUser = null;
-    tasks = [];
+    currentTasks = [];
 
-    if (ui.taskDialog.open) {
-        ui.taskDialog.close();
-    }
+    ui.authScreen.hidden = false;
+    ui.app.hidden = true;
 
     setAuthMode("login");
 }
 
 
+function showApplication() {
+    ui.authScreen.hidden = true;
+    ui.app.hidden = false;
+
+    updateProfileUI();
+
+    renderAll();
+
+    navigateTo("dashboard");
+}
+
+
 /* =========================================================
-   8. REGISTRATION
+   7. USER REGISTRATION
 ========================================================= */
 
-async function registerAccount() {
+async function registerUser() {
     const name = ui.authName.value.trim();
-
-    const email = ui.authEmail.value
-        .trim()
-        .toLowerCase();
-
+    const email = ui.authEmail.value.trim().toLowerCase();
     const password = ui.authPassword.value;
+    const confirmPassword = ui.confirmPassword.value;
 
-    const confirmation = ui.confirmPassword.value;
-
-
-    if (name.length < 2 || name.length > 60) {
-        throw new Error(
-            "Name must contain 2 to 60 characters."
-        );
+    if (!name || !email || !password || !confirmPassword) {
+        throw new Error("Please complete all required fields.");
     }
 
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        throw new Error(
-            "Enter a valid email address."
-        );
+    if (name.length > 60) {
+        throw new Error("Name must be 60 characters or fewer.");
     }
 
-
-    if (password.length < 8 || password.length > 128) {
-        throw new Error(
-            "Password must contain 8 to 128 characters."
-        );
+    if (!ui.authEmail.validity.valid) {
+        throw new Error("Please enter a valid email address.");
     }
 
-
-    if (password !== confirmation) {
-        throw new Error(
-            "Passwords do not match."
-        );
+    if (password.length < 4) {
+        throw new Error("Password must contain at least 4 characters.");
     }
 
-
-    const accounts = getAccounts();
-
-    if (accounts.some(account => account.email === email)) {
-        throw new Error(
-            "This email is already registered."
-        );
+    if (password !== confirmPassword) {
+        throw new Error("Passwords do not match.");
     }
 
+    const users = readStorage(CONFIG.usersKey, []);
 
-    const saltBytes = crypto.getRandomValues(
-        new Uint8Array(16)
-    );
+    if (!Array.isArray(users)) {
+        throw new Error("Account data is invalid.");
+    }
 
-    const salt = toBase64(saltBytes);
+    const existingUser = users.find(user => user.email === email);
 
-    const passwordHash = await hashPassword(
-        password,
-        salt
-    );
+    if (existingUser) {
+        throw new Error("An account with this email already exists.");
+    }
 
+    const salt = generateSalt();
+    const passwordHash = await hashPassword(password, salt);
 
-    const account = {
-        id: crypto.randomUUID(),
+    const newUser = {
+        id: generateId(),
         name,
         email,
         salt,
         passwordHash,
-        createdAt: Date.now()
+        createdAt: new Date().toISOString()
     };
 
+    const updatedUsers = [...users, newUser];
 
-    accounts.push(account);
-
-    if (!saveJSON(CONFIG.accountKey, accounts)) {
-        throw new Error(
-            "Unable to save your account."
-        );
+    if (!writeStorage(CONFIG.usersKey, updatedUsers)) {
+        throw new Error("Account could not be saved.");
     }
 
+    currentUser = {
+        id: newUser.id,
+        name: newUser.name,
+        email: newUser.email
+    };
 
-    setAuthMode("login");
+    currentTasks = [];
 
-    showAuthMessage(
-        "Account created successfully. Please login.",
-        true
+    if (!writeStorage(getUserTasksKey(currentUser.id), [])) {
+        writeStorage(
+            CONFIG.usersKey,
+            users
+        );
+
+        currentUser = null;
+
+        throw new Error("Unable to initialize your task storage.");
+    }
+
+    writeStorage(
+        getUserProfileKey(currentUser.id),
+        {
+            name,
+            email
+        }
+    );
+
+    saveSession();
+
+    showApplication();
+
+    showToast("Account created successfully!");
+}
+
+
+/* =========================================================
+   8. USER LOGIN
+========================================================= */
+
+async function loginUser() {
+    const email = ui.authEmail.value.trim().toLowerCase();
+    const password = ui.authPassword.value;
+
+    if (!email || !password) {
+        throw new Error("Enter your email and password.");
+    }
+
+    const users = readStorage(CONFIG.usersKey, []);
+
+    if (!Array.isArray(users)) {
+        throw new Error("Account database is invalid.");
+    }
+
+    const user = users.find(item => item.email === email);
+
+    if (!user) {
+        throw new Error("Invalid email or password.");
+    }
+
+    const enteredHash = await hashPassword(
+        password,
+        user.salt
+    );
+
+    if (!secureCompare(enteredHash, user.passwordHash)) {
+        throw new Error("Invalid email or password.");
+    }
+
+    currentUser = {
+        id: user.id,
+        name: user.name,
+        email: user.email
+    };
+
+    currentTasks = readStorage(
+        getUserTasksKey(currentUser.id),
+        []
+    );
+
+    if (!Array.isArray(currentTasks)) {
+        currentTasks = [];
+        showToast("Your task data was invalid. Starting with an empty list.", "warning");
+    }
+
+    saveSession();
+
+    showApplication();
+
+    showToast("Welcome back, " + currentUser.name + "!");
+}
+
+
+/* =========================================================
+   9. SESSION MANAGEMENT
+========================================================= */
+
+function saveSession() {
+    if (!currentUser) return false;
+
+    return writeStorage(CONFIG.sessionKey, {
+        userId: currentUser.id
+    });
+}
+
+
+function restoreSession() {
+    const session = readStorage(CONFIG.sessionKey);
+
+    if (!session || !session.userId) {
+        showAuthScreen();
+        return;
+    }
+
+    const users = readStorage(CONFIG.usersKey, []);
+
+    if (!Array.isArray(users)) {
+        removeStorage(CONFIG.sessionKey);
+        showAuthScreen();
+        return;
+    }
+
+    const user = users.find(
+        item => item.id === session.userId
+    );
+
+    if (!user) {
+        removeStorage(CONFIG.sessionKey);
+        showAuthScreen();
+        return;
+    }
+
+    currentUser = {
+        id: user.id,
+        name: user.name,
+        email: user.email
+    };
+
+    currentTasks = readStorage(
+        getUserTasksKey(user.id),
+        []
+    );
+
+    if (!Array.isArray(currentTasks)) {
+        currentTasks = [];
+    }
+
+    showApplication();
+}
+
+
+function logoutUser() {
+    removeStorage(CONFIG.sessionKey);
+
+    currentUser = null;
+    currentTasks = [];
+
+    showAuthScreen();
+
+    showToast("Logged out successfully.");
+}
+
+
+/* =========================================================
+   10. PROFILE MANAGEMENT
+========================================================= */
+
+function updateProfileUI() {
+    if (!currentUser) return;
+
+    const profile = readStorage(
+        getUserProfileKey(currentUser.id),
+        null
+    );
+
+    if (profile && typeof profile.name === "string") {
+        currentUser.name = profile.name;
+    }
+
+    const initial = currentUser.name
+        .trim()
+        .charAt(0)
+        .toUpperCase() || "U";
+
+    ui.userName.textContent = currentUser.name;
+    ui.userEmail.textContent = currentUser.email;
+
+    ui.userAvatar.textContent = initial;
+    ui.headerAvatar.textContent = initial;
+
+    ui.settingsName.value = currentUser.name;
+}
+
+
+function saveProfile() {
+    if (!currentUser) return;
+
+    const name = ui.settingsName.value.trim();
+
+    if (!name) {
+        showToast("Display name cannot be empty.", "error");
+        return;
+    }
+
+    if (name.length > 60) {
+        showToast("Name must be 60 characters or fewer.", "error");
+        return;
+    }
+
+    const profile = {
+        name,
+        email: currentUser.email
+    };
+
+    if (!writeStorage(
+        getUserProfileKey(currentUser.id),
+        profile
+    )) {
+        return;
+    }
+
+    currentUser.name = name;
+
+    const users = readStorage(CONFIG.usersKey, []);
+
+    const updatedUsers = users.map(user => {
+        if (user.id === currentUser.id) {
+            return {
+                ...user,
+                name
+            };
+        }
+
+        return user;
+    });
+
+    if (!writeStorage(CONFIG.usersKey, updatedUsers)) {
+        return;
+    }
+
+    updateProfileUI();
+
+    showToast("Profile updated successfully.");
+}
+
+
+/* =========================================================
+   11. TASK STORAGE
+========================================================= */
+
+function saveTasks() {
+    if (!currentUser) return false;
+
+    return writeStorage(
+        getUserTasksKey(currentUser.id),
+        currentTasks
+    );
+}
+
+
+function validateTask(task) {
+    if (!task.title || !task.title.trim()) {
+        throw new Error("Task title is required.");
+    }
+
+    if (task.title.length > 120) {
+        throw new Error("Task title is too long.");
+    }
+
+    if (task.description.length > 1000) {
+        throw new Error("Description is too long.");
+    }
+
+    if (!Object.values(STATUS).includes(task.status)) {
+        throw new Error("Invalid task status.");
+    }
+
+    if (!PRIORITIES.includes(task.priority)) {
+        throw new Error("Invalid task priority.");
+    }
+
+    if (task.dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(task.dueDate)) {
+        throw new Error("Invalid due date.");
+    }
+}
+
+
+/* =========================================================
+   12. TASK DIALOG
+========================================================= */
+
+function openTaskDialog(status = STATUS.TODO, taskId = null) {
+    if (!currentUser) return;
+
+    ui.taskForm.reset();
+
+    ui.taskId.value = "";
+    ui.taskMessage.textContent = "";
+
+    if (taskId) {
+        const task = currentTasks.find(
+            item => item.id === taskId
+        );
+
+        if (!task) {
+            showToast("Task not found.", "error");
+            return;
+        }
+
+        ui.dialogTitle.textContent = "Edit Task";
+
+        ui.taskId.value = task.id;
+        ui.taskTitle.value = task.title;
+        ui.taskDescription.value = task.description;
+        ui.taskDate.value = task.dueDate || "";
+        ui.taskPriority.value = task.priority;
+        ui.taskStatus.value = task.status;
+
+        ui.saveTaskBtn.textContent = "Update Task";
+
+    } else {
+        ui.dialogTitle.textContent = "Create New Task";
+
+        ui.taskStatus.value = status;
+        ui.taskPriority.value = "medium";
+
+        ui.saveTaskBtn.textContent = "Save Task";
+    }
+
+    if (!ui.taskDialog.open) {
+        ui.taskDialog.showModal();
+    }
+
+    ui.taskTitle.focus();
+}
+
+
+function closeTaskDialog() {
+    if (ui.taskDialog.open) {
+        ui.taskDialog.close();
+    }
+
+    ui.taskForm.reset();
+    ui.taskMessage.textContent = "";
+}
+
+
+/* =========================================================
+   13. CREATE AND UPDATE TASK
+========================================================= */
+
+function handleTaskSubmit(event) {
+    event.preventDefault();
+
+    if (!currentUser) return;
+
+    try {
+        const id = ui.taskId.value;
+
+        const taskData = {
+            title: ui.taskTitle.value.trim(),
+            description: ui.taskDescription.value.trim(),
+            dueDate: ui.taskDate.value,
+            priority: ui.taskPriority.value,
+            status: ui.taskStatus.value
+        };
+
+        validateTask(taskData);
+
+        if (id) {
+            updateTask(id, taskData);
+        } else {
+            createTask(taskData);
+        }
+
+        closeTaskDialog();
+
+    } catch (error) {
+        ui.taskMessage.textContent = error.message;
+    }
+}
+
+
+function createTask(data) {
+    const task = {
+        id: generateId(),
+        title: data.title,
+        description: data.description,
+        dueDate: data.dueDate,
+        priority: data.priority,
+        status: data.status,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    };
+
+    const updatedTasks = [...currentTasks, task];
+
+    if (!writeStorage(
+        getUserTasksKey(currentUser.id),
+        updatedTasks
+    )) {
+        throw new Error("Task could not be saved.");
+    }
+
+    currentTasks = updatedTasks;
+
+    renderAll();
+
+    showToast("Task created successfully.");
+}
+
+
+function updateTask(taskId, data) {
+    const existing = currentTasks.find(
+        task => task.id === taskId
+    );
+
+    if (!existing) {
+        throw new Error("Task no longer exists.");
+    }
+
+    const updatedTasks = currentTasks.map(task => {
+        if (task.id !== taskId) return task;
+
+        return {
+            ...task,
+            ...data,
+            updatedAt: new Date().toISOString()
+        };
+    });
+
+    if (!writeStorage(
+        getUserTasksKey(currentUser.id),
+        updatedTasks
+    )) {
+        throw new Error("Task update could not be saved.");
+    }
+
+    currentTasks = updatedTasks;
+
+    renderAll();
+
+    showToast("Task updated successfully.");
+}
+
+
+/* =========================================================
+   14. DELETE TASK
+========================================================= */
+
+function deleteTask(taskId) {
+    const task = currentTasks.find(
+        item => item.id === taskId
+    );
+
+    if (!task) {
+        showToast("Task not found.", "error");
+        return;
+    }
+
+    showConfirmDialog(
+        "Delete Task",
+        `Are you sure you want to delete "${task.title}"?`,
+        () => {
+            const updatedTasks = currentTasks.filter(
+                item => item.id !== taskId
+            );
+
+            if (!writeStorage(
+                getUserTasksKey(currentUser.id),
+                updatedTasks
+            )) {
+                return;
+            }
+
+            currentTasks = updatedTasks;
+
+            renderAll();
+
+            showToast("Task deleted successfully.");
+        }
     );
 }
 
 
 /* =========================================================
-   9. LOGIN
+   15. CHANGE TASK STATUS
 ========================================================= */
 
-async function loginAccount() {
-    const email = ui.authEmail.value
+function changeTaskStatus(taskId, newStatus) {
+    if (!Object.values(STATUS).includes(newStatus)) {
+        showToast("Invalid task status.", "error");
+        return;
+    }
+
+    const task = currentTasks.find(
+        item => item.id === taskId
+    );
+
+    if (!task) return;
+
+    const updatedTasks = currentTasks.map(item => {
+        if (item.id !== taskId) return item;
+
+        return {
+            ...item,
+            status: newStatus,
+            updatedAt: new Date().toISOString()
+        };
+    });
+
+    if (!writeStorage(
+        getUserTasksKey(currentUser.id),
+        updatedTasks
+    )) {
+        return;
+    }
+
+    currentTasks = updatedTasks;
+
+    renderAll();
+
+    showToast("Task status updated.");
+}
+
+
+/* =========================================================
+   16. TASK FILTERING AND SORTING
+========================================================= */
+
+function getFilteredTasks() {
+    let tasks = [...currentTasks];
+
+    const search = ui.searchInput.value
         .trim()
         .toLowerCase();
 
-    const password = ui.authPassword.value;
+    const today = getLocalDateString(new Date());
 
+    if (search) {
+        tasks = tasks.filter(task => {
+            return (
+                task.title.toLowerCase().includes(search) ||
+                task.description.toLowerCase().includes(search)
+            );
+        });
+    }
 
-    if (!email || !password) {
-        throw new Error(
-            "Enter your email and password."
+    if (activeTaskFilter === "today") {
+        tasks = tasks.filter(
+            task => task.dueDate === today
         );
     }
 
-
-    const account = getAccounts().find(
-        item => item.email === email
-    );
-
-
-    if (!account) {
-        throw new Error(
-            "Invalid email or password."
+    if (activeTaskFilter === "upcoming") {
+        tasks = tasks.filter(
+            task =>
+                task.dueDate &&
+                task.dueDate > today &&
+                task.status !== STATUS.DONE
         );
     }
 
-
-    const calculatedHash = await hashPassword(
-        password,
-        account.salt
-    );
-
-
-    if (calculatedHash !== account.passwordHash) {
-        throw new Error(
-            "Invalid email or password."
+    if (activeTaskFilter === "completed") {
+        tasks = tasks.filter(
+            task => task.status === STATUS.DONE
         );
     }
 
-
-    const session = {
-        userId: account.id,
-        createdAt: Date.now()
-    };
-
-
-    if (!saveJSON(CONFIG.sessionKey, session)) {
-        throw new Error(
-            "Unable to create login session."
+    if (activePriorityFilter !== "all") {
+        tasks = tasks.filter(
+            task => task.priority === activePriorityFilter
         );
     }
 
+    switch (activeSort) {
+        case "newest":
+            tasks.sort(
+                (a, b) =>
+                    new Date(b.createdAt) - new Date(a.createdAt)
+            );
+            break;
 
-    showDashboard(account);
+        case "oldest":
+            tasks.sort(
+                (a, b) =>
+                    new Date(a.createdAt) - new Date(b.createdAt)
+            );
+            break;
+
+        case "dueDate":
+            tasks.sort((a, b) => {
+                if (!a.dueDate) return 1;
+                if (!b.dueDate) return -1;
+
+                return a.dueDate.localeCompare(b.dueDate);
+            });
+            break;
+
+        case "priority": {
+            const priorityOrder = {
+                high: 3,
+                medium: 2,
+                low: 1
+            };
+
+            tasks.sort(
+                (a, b) =>
+                    priorityOrder[b.priority] -
+                    priorityOrder[a.priority]
+            );
+            break;
+        }
+
+        case "alphabetical":
+            tasks.sort(
+                (a, b) => a.title.localeCompare(b.title)
+            );
+            break;
+    }
+
+    return tasks;
 }
 
 
 /* =========================================================
-   10. AUTHENTICATION EVENTS
+   17. TASK CARD GENERATION
+========================================================= */
+
+function createTaskCard(task) {
+    const card = document.createElement("article");
+
+    card.className = "task-card";
+    card.dataset.taskId = task.id;
+
+    const safeTitle = escapeHTML(task.title);
+    const safeDescription = escapeHTML(task.description);
+    const safeDate = escapeHTML(formatDate(task.dueDate));
+
+    card.innerHTML = `
+        <div class="task-card-top">
+
+            <span class="task-priority priority-${task.priority}">
+                ${escapeHTML(task.priority)}
+            </span>
+
+            <div class="task-actions">
+
+                <button
+                    type="button"
+                    class="edit-task"
+                    data-action="edit"
+                    aria-label="Edit task"
+                >
+                    Edit
+                </button>
+
+                <button
+                    type="button"
+                    class="delete-task"
+                    data-action="delete"
+                    aria-label="Delete task"
+                >
+                    Delete
+                </button>
+
+            </div>
+
+        </div>
+
+        <h4>${safeTitle}</h4>
+
+        <p>${safeDescription || "No description provided."}</p>
+
+        <div class="task-card-footer">
+
+            <span class="task-date">
+                Due: ${safeDate}
+            </span>
+
+            <select
+                class="task-status-select"
+                aria-label="Change task status"
+            >
+                <option value="todo" ${task.status === "todo" ? "selected" : ""}>
+                    To Do
+                </option>
+
+                <option value="inprogress" ${task.status === "inprogress" ? "selected" : ""}>
+                    In Progress
+                </option>
+
+                <option value="done" ${task.status === "done" ? "selected" : ""}>
+                    Done
+                </option>
+            </select>
+
+        </div>
+    `;
+
+    card.querySelector('[data-action="edit"]')
+        .addEventListener("click", () => {
+            openTaskDialog(STATUS.TODO, task.id);
+        });
+
+    card.querySelector('[data-action="delete"]')
+        .addEventListener("click", () => {
+            deleteTask(task.id);
+        });
+
+    card.querySelector(".task-status-select")
+        .addEventListener("change", event => {
+            changeTaskStatus(task.id, event.target.value);
+        });
+
+    return card;
+}
+
+
+/* =========================================================
+   18. RENDER TASK BOARD
+========================================================= */
+
+function renderTaskBoard() {
+    const tasks = getFilteredTasks();
+
+    const columns = {
+        todo: ui.todoList,
+        inprogress: ui.progressList,
+        done: ui.doneList
+    };
+
+    const emptyMessages = {
+        todo: "No tasks to do.",
+        inprogress: "No tasks in progress.",
+        done: "No completed tasks."
+    };
+
+    Object.entries(columns).forEach(([status, container]) => {
+        container.replaceChildren();
+
+        const matchingTasks = tasks.filter(
+            task => task.status === status
+        );
+
+        if (matchingTasks.length === 0) {
+            const empty = document.createElement("p");
+
+            empty.className = "empty-state";
+            empty.textContent = emptyMessages[status];
+
+            container.appendChild(empty);
+
+        } else {
+            matchingTasks.forEach(task => {
+                container.appendChild(createTaskCard(task));
+            });
+        }
+    });
+
+    const todo = currentTasks.filter(
+        task => task.status === STATUS.TODO
+    ).length;
+
+    const progress = currentTasks.filter(
+        task => task.status === STATUS.PROGRESS
+    ).length;
+
+    const done = currentTasks.filter(
+        task => task.status === STATUS.DONE
+    ).length;
+
+    ui.todoColumnCount.textContent = tasks.filter(
+        task => task.status === STATUS.TODO
+    ).length;
+
+    ui.progressColumnCount.textContent = tasks.filter(
+        task => task.status === STATUS.PROGRESS
+    ).length;
+
+    ui.doneColumnCount.textContent = tasks.filter(
+        task => task.status === STATUS.DONE
+    ).length;
+
+    ui.todoCount.textContent = todo;
+    ui.progressCount.textContent = progress;
+    ui.doneCount.textContent = done;
+    ui.totalCount.textContent = currentTasks.length;
+}
+
+
+/* =========================================================
+   19. DASHBOARD STATISTICS
+========================================================= */
+
+function renderStatistics() {
+    const total = currentTasks.length;
+
+    const completed = currentTasks.filter(
+        task => task.status === STATUS.DONE
+    ).length;
+
+    const pending = currentTasks.filter(
+        task => task.status !== STATUS.DONE
+    ).length;
+
+    const percentage = total === 0
+        ? 0
+        : Math.round((completed / total) * 100);
+
+    ui.progressValue.style.width = `${percentage}%`;
+    ui.completionPercentage.textContent = `${percentage}%`;
+
+    ui.statsTotal.textContent = total;
+    ui.statsCompleted.textContent = completed;
+    ui.statsPending.textContent = pending;
+}
+
+
+/* =========================================================
+   20. CALENDAR
+========================================================= */
+
+function renderCalendar() {
+    const year = calendarDate.getFullYear();
+    const month = calendarDate.getMonth();
+
+    ui.calendarMonth.textContent = calendarDate.toLocaleDateString(
+        "en-IN",
+        {
+            month: "long",
+            year: "numeric"
+        }
+    );
+
+    ui.calendarDays.replaceChildren();
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const previousMonthDays = new Date(year, month, 0).getDate();
+
+    const today = getLocalDateString(new Date());
+
+    const taskDates = new Set(
+        currentTasks
+            .filter(task => task.dueDate)
+            .map(task => task.dueDate)
+    );
+
+    for (let index = 0; index < 42; index++) {
+        let day;
+        let cellDate;
+        let isOtherMonth = false;
+
+        if (index < firstDay) {
+            day = previousMonthDays - firstDay + index + 1;
+
+            cellDate = new Date(
+                year,
+                month - 1,
+                day
+            );
+
+            isOtherMonth = true;
+
+        } else if (index >= firstDay + daysInMonth) {
+            day = index - firstDay - daysInMonth + 1;
+
+            cellDate = new Date(
+                year,
+                month + 1,
+                day
+            );
+
+            isOtherMonth = true;
+
+        } else {
+            day = index - firstDay + 1;
+
+            cellDate = new Date(
+                year,
+                month,
+                day
+            );
+        }
+
+        const dateString = getLocalDateString(cellDate);
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "calendar-day";
+        button.textContent = day;
+
+        if (isOtherMonth) {
+            button.classList.add("other-month");
+        }
+
+        if (dateString === today) {
+            button.classList.add("today");
+        }
+
+        if (dateString === selectedCalendarDate) {
+            button.classList.add("selected");
+        }
+
+        if (taskDates.has(dateString)) {
+            button.classList.add("has-tasks");
+        }
+
+        button.addEventListener("click", () => {
+            selectedCalendarDate = dateString;
+
+            if (isOtherMonth) {
+                calendarDate = new Date(
+                    cellDate.getFullYear(),
+                    cellDate.getMonth(),
+                    1
+                );
+            }
+
+            renderCalendar();
+            renderCalendarTasks();
+        });
+
+        ui.calendarDays.appendChild(button);
+    }
+
+    renderCalendarTasks();
+}
+
+
+function renderCalendarTasks() {
+    ui.calendarTaskList.replaceChildren();
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Tasks for " + formatDate(selectedCalendarDate);
+
+    ui.calendarTaskList.appendChild(heading);
+
+    const tasks = currentTasks.filter(
+        task => task.dueDate === selectedCalendarDate
+    );
+
+    if (tasks.length === 0) {
+        const message = document.createElement("p");
+
+        message.textContent = "No tasks scheduled for this date.";
+
+        ui.calendarTaskList.appendChild(message);
+        return;
+    }
+
+    tasks.forEach(task => {
+        const item = document.createElement("div");
+
+        item.className = "reminder-card";
+        item.textContent = `${task.title} — ${task.status}`;
+
+        ui.calendarTaskList.appendChild(item);
+    });
+}
+
+
+/* =========================================================
+   21. REMINDERS
+========================================================= */
+
+function renderReminders() {
+    ui.remindersList.replaceChildren();
+
+    const today = getLocalDateString(new Date());
+
+    const reminders = currentTasks
+        .filter(task => {
+            return (
+                task.dueDate &&
+                task.status !== STATUS.DONE &&
+                task.dueDate <= today
+            );
+        })
+        .sort(
+            (a, b) => a.dueDate.localeCompare(b.dueDate)
+        );
+
+    if (reminders.length === 0) {
+        const empty = document.createElement("p");
+
+        empty.className = "empty-state";
+        empty.textContent = "No overdue or due-today tasks.";
+
+        ui.remindersList.appendChild(empty);
+        return;
+    }
+
+    reminders.forEach(task => {
+        const card = document.createElement("article");
+
+        const overdue = task.dueDate < today;
+
+        card.className = overdue
+            ? "reminder-card overdue"
+            : "reminder-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = task.title;
+
+        const description = document.createElement("p");
+        description.textContent =
+            `${overdue ? "Overdue" : "Due today"} · ${formatDate(task.dueDate)}`;
+
+        card.append(heading, description);
+
+        ui.remindersList.appendChild(card);
+    });
+}
+
+
+/* =========================================================
+   22. COMPLETE APPLICATION RENDER
+========================================================= */
+
+function renderAll() {
+    if (!currentUser) return;
+
+    renderTaskBoard();
+    renderStatistics();
+    renderCalendar();
+    renderReminders();
+    updateProfileUI();
+}
+
+
+/* =========================================================
+   23. PAGE NAVIGATION
+========================================================= */
+
+const pageConfiguration = {
+    dashboard: {
+        element: ui.dashboardPage,
+        title: "Dashboard"
+    },
+
+    calendar: {
+        element: ui.calendarPage,
+        title: "Calendar"
+    },
+
+    productivity: {
+        element: ui.productivityPage,
+        title: "Productivity"
+    },
+
+    reminders: {
+        element: ui.remindersPage,
+        title: "Reminders"
+    },
+
+    settings: {
+        element: ui.settingsPage,
+        title: "Settings"
+    },
+
+    help: {
+        element: ui.helpPage,
+        title: "Help & Feedback"
+    },
+
+    about: {
+        element: ui.aboutPage,
+        title: "About TaskFlow"
+    }
+};
+
+
+function navigateTo(page) {
+    const configuration = pageConfiguration[page];
+
+    if (!configuration) return;
+
+    activePage = page;
+
+    Object.values(pageConfiguration).forEach(item => {
+        item.element.hidden = true;
+        item.element.classList.remove("active");
+    });
+
+    configuration.element.hidden = false;
+    configuration.element.classList.add("active");
+
+    ui.pageTitle.textContent = configuration.title;
+
+    document.querySelectorAll(".sidebar-link").forEach(button => {
+        button.classList.toggle(
+            "active",
+            button.dataset.page === page
+        );
+    });
+
+    ui.sidebar.classList.remove("open");
+
+    if (page === "calendar") {
+        renderCalendar();
+    }
+
+    if (page === "productivity") {
+        renderStatistics();
+    }
+
+    if (page === "reminders") {
+        renderReminders();
+    }
+
+    if (page === "settings") {
+        updateProfileUI();
+    }
+}
+
+
+/* =========================================================
+   24. TASK EXPORT
+========================================================= */
+
+function downloadJSON(data, filename) {
+    const blob = new Blob(
+        [JSON.stringify(data, null, 2)],
+        {
+            type: "application/json"
+        }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = filename;
+
+    document.body.appendChild(link);
+
+    link.click();
+    link.remove();
+
+    setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 1000);
+}
+
+
+function exportTasks() {
+    if (!currentUser) return;
+
+    const backup = {
+        application: "TaskFlow",
+        version: CONFIG.version,
+        exportedAt: new Date().toISOString(),
+
+        user: {
+            name: currentUser.name,
+            email: currentUser.email
+        },
+
+        tasks: currentTasks
+    };
+
+    const filename =
+        `taskflow-backup-${getLocalDateString(new Date())}.json`;
+
+    downloadJSON(backup, filename);
+
+    showToast("Task backup exported.");
+}
+
+
+/* =========================================================
+   25. BACKUP EXPORT
+========================================================= */
+
+function exportBackup() {
+    if (!currentUser) return;
+
+    const backup = {
+        application: "TaskFlow",
+        version: CONFIG.version,
+        exportedAt: new Date().toISOString(),
+
+        user: {
+            name: currentUser.name,
+            email: currentUser.email
+        },
+
+        tasks: currentTasks
+    };
+
+    downloadJSON(
+        backup,
+        `taskflow-full-backup-${getLocalDateString(new Date())}.json`
+    );
+
+    showToast("Full backup downloaded.");
+}
+
+
+/* =========================================================
+   26. BACKUP IMPORT
+========================================================= */
+
+async function importBackup(event) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    try {
+        if (file.size > 5 * 1024 * 1024) {
+            throw new Error("Backup file must be smaller than 5 MB.");
+        }
+
+        const content = await file.text();
+
+        const backup = JSON.parse(content);
+
+        if (
+            !backup ||
+            backup.application !== "TaskFlow" ||
+            !Array.isArray(backup.tasks)
+        ) {
+            throw new Error("This is not a valid TaskFlow backup.");
+        }
+
+        if (backup.tasks.length > 10000) {
+            throw new Error("Backup contains too many tasks.");
+        }
+
+        const importedTasks = backup.tasks.map(task => {
+            if (
+                !task ||
+                typeof task.title !== "string" ||
+                !task.id
+            ) {
+                throw new Error("Backup contains an invalid task.");
+            }
+
+            const normalized = {
+                id: String(task.id),
+                title: task.title.trim(),
+                description: String(task.description || ""),
+                dueDate: String(task.dueDate || ""),
+                priority: task.priority,
+                status: task.status,
+                createdAt: task.createdAt,
+                updatedAt: task.updatedAt || task.createdAt
+            };
+
+            validateTask(normalized);
+
+            if (
+                !Number.isFinite(Date.parse(normalized.createdAt)) ||
+                !Number.isFinite(Date.parse(normalized.updatedAt))
+            ) {
+                throw new Error("Backup contains an invalid task date.");
+            }
+
+            return normalized;
+        });
+
+        const ids = importedTasks.map(task => task.id);
+
+        if (new Set(ids).size !== ids.length) {
+            throw new Error("Backup contains duplicate task IDs.");
+        }
+
+        showConfirmDialog(
+            "Restore Backup",
+            `This will replace your current ${currentTasks.length} tasks with ${importedTasks.length} imported tasks. Continue?`,
+            () => {
+                if (!writeStorage(
+                    getUserTasksKey(currentUser.id),
+                    importedTasks
+                )) {
+                    return;
+                }
+
+                currentTasks = importedTasks;
+
+                renderAll();
+
+                showToast("Backup restored successfully.");
+            }
+        );
+
+    } catch (error) {
+        showToast(error.message || "Unable to import backup.", "error");
+
+    } finally {
+        ui.restoreInput.value = "";
+    }
+}
+
+
+/* =========================================================
+   27. CLEAR TASKS
+========================================================= */
+
+function clearTasks() {
+    if (!currentUser) return;
+
+    showConfirmDialog(
+        "Clear All Tasks",
+        "This will permanently delete all your tasks from this browser. Export a backup first if you need them.",
+        () => {
+            if (!writeStorage(
+                getUserTasksKey(currentUser.id),
+                []
+            )) {
+                return;
+            }
+
+            currentTasks = [];
+
+            renderAll();
+
+            showToast("All tasks cleared.");
+        }
+    );
+}
+
+
+/* =========================================================
+   28. CONFIRMATION DIALOG
+========================================================= */
+
+function showConfirmDialog(title, message, callback) {
+    confirmCallback = callback;
+
+    ui.confirmTitle.textContent = title;
+    ui.confirmMessage.textContent = message;
+
+    if (!ui.confirmDialog.open) {
+        ui.confirmDialog.showModal();
+    }
+}
+
+
+function closeConfirmDialog() {
+    if (ui.confirmDialog.open) {
+        ui.confirmDialog.close();
+    }
+
+    confirmCallback = null;
+}
+
+
+function executeConfirmAction() {
+    const callback = confirmCallback;
+
+    closeConfirmDialog();
+
+    if (typeof callback === "function") {
+        callback();
+    }
+}
+
+
+/* =========================================================
+   29. EVENT LISTENERS — AUTHENTICATION
 ========================================================= */
 
 ui.loginTab.addEventListener("click", () => {
@@ -577,1155 +1900,100 @@ ui.registerTab.addEventListener("click", () => {
 ui.authForm.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (ui.authSubmit.disabled) {
-        return;
-    }
-
+    ui.authMessage.textContent = "";
     ui.authSubmit.disabled = true;
-
-    ui.authSubmit.textContent = "Please wait...";
 
     try {
         if (authMode === "register") {
-            await registerAccount();
+            await registerUser();
         } else {
-            await loginAccount();
+            await loginUser();
         }
 
     } catch (error) {
-        console.error("Authentication error:", error);
-
-        showAuthMessage(
-            error.message || "Authentication failed."
-        );
-
+        ui.authMessage.textContent = error.message;
     } finally {
         ui.authSubmit.disabled = false;
-
-        ui.authSubmit.textContent =
-            authMode === "register"
-                ? "Create Account"
-                : "Login";
     }
 });
 
 
-/* =========================================================
-   11. DASHBOARD SESSION
-========================================================= */
-
-function showDashboard(account) {
-    currentUser = account;
-
-    ui.authScreen.hidden = true;
-    ui.app.hidden = false;
-
-    ui.userName.textContent = account.name;
-    ui.userEmail.textContent = account.email;
-
-    const initial = account.name
-        .charAt(0)
-        .toUpperCase();
-
-    ui.userAvatar.textContent = initial;
-    ui.headerAvatar.textContent = initial;
-
-    activeFilter = "all";
-    searchQuery = "";
-    selectedCalendarDate = null;
-
-    ui.searchInput.value = "";
-
-    loadUserTasks();
-
-    updatePageTabs("all");
-
-    renderTasks();
-    renderCalendar();
-    renderTodayProjects();
-}
-
-
-function restoreSession() {
-    const session = readJSON(
-        CONFIG.sessionKey,
-        null
-    );
-
-    if (
-        !session ||
-        typeof session.userId !== "string"
-    ) {
-        showAuthScreen();
-        return;
-    }
-
-    const account = getAccounts().find(
-        item => item.id === session.userId
-    );
-
-    if (!account) {
-        logout();
-        return;
-    }
-
-    showDashboard(account);
-}
-
-
-function logout() {
-    try {
-        localStorage.removeItem(CONFIG.sessionKey);
-
-    } catch (error) {
-        console.error("Logout error:", error);
-    }
-
-    showAuthScreen();
-}
-
-
-ui.logoutBtn.addEventListener("click", logout);
+ui.logoutBtn.addEventListener("click", logoutUser);
 
 
 /* =========================================================
-   12. USER TASK STORAGE
+   30. EVENT LISTENERS — TASKS
 ========================================================= */
 
-function loadUserTasks() {
-    if (!currentUser) {
-        tasks = [];
-        return;
-    }
+ui.addTaskBtn.addEventListener("click", () => {
+    openTaskDialog();
+});
 
-    const saved = readJSON(
-        getTaskStorageKey(currentUser.id),
-        []
-    );
 
-    if (!Array.isArray(saved)) {
-        tasks = [];
-        return;
-    }
-
-    const ids = new Set();
-
-    tasks = saved.filter(task => {
-        if (!task || typeof task !== "object") {
-            return false;
-        }
-
-        if (
-            typeof task.id !== "string" ||
-            !task.id ||
-            ids.has(task.id)
-        ) {
-            return false;
-        }
-
-        if (
-            typeof task.title !== "string" ||
-            !task.title.trim() ||
-            task.title.length > CONFIG.maxTaskTitle
-        ) {
-            return false;
-        }
-
-        if (
-            typeof task.description !== "string" ||
-            task.description.length > CONFIG.maxDescription
-        ) {
-            return false;
-        }
-
-        if (
-            !VALID_STATUSES.includes(task.status) ||
-            !VALID_PRIORITIES.includes(task.priority) ||
-            !isValidDate(task.date) ||
-            typeof task.createdAt !== "number"
-        ) {
-            return false;
-        }
-
-        ids.add(task.id);
-
-        return true;
+document.querySelectorAll(".column-add").forEach(button => {
+    button.addEventListener("click", () => {
+        openTaskDialog(button.dataset.newStatus);
     });
-}
+});
 
 
-function saveTasks() {
-    if (!currentUser) {
-        return false;
-    }
-
-    return saveJSON(
-        getTaskStorageKey(currentUser.id),
-        tasks
-    );
-}
+ui.taskForm.addEventListener("submit", handleTaskSubmit);
 
 
-/* =========================================================
-   13. TASK VALIDATION
-========================================================= */
-
-function validateTask(title, description, date, priority, status) {
-    if (
-        !title ||
-        title.length > CONFIG.maxTaskTitle
-    ) {
-        throw new Error(
-            "Task title must contain 1 to 100 characters."
-        );
-    }
-
-    if (
-        description.length > CONFIG.maxDescription
-    ) {
-        throw new Error(
-            "Description cannot exceed 500 characters."
-        );
-    }
-
-    if (!isValidDate(date)) {
-        throw new Error(
-            "Select a valid task date."
-        );
-    }
-
-    if (!VALID_PRIORITIES.includes(priority)) {
-        throw new Error(
-            "Select a valid priority."
-        );
-    }
-
-    if (!VALID_STATUSES.includes(status)) {
-        throw new Error(
-            "Select a valid status."
-        );
-    }
-}
+ui.cancelBtn.addEventListener("click", closeTaskDialog);
 
 
-/* =========================================================
-   14. TASK DIALOG
-========================================================= */
-
-function openDialog(task = null, defaultStatus = "todo") {
-    if (!currentUser) {
-        return;
-    }
-
-    ui.taskForm.reset();
-
-    editingTaskId = task ? task.id : null;
-
-    ui.dialogTitle.textContent = task
-        ? "Edit Task"
-        : "Create Task";
-
-
-    ui.taskTitle.value = task
-        ? task.title
-        : "";
-
-    ui.taskDescription.value = task
-        ? task.description
-        : "";
-
-    ui.taskDate.value = task
-        ? task.date
-        : getToday();
-
-    ui.taskPriority.value = task
-        ? task.priority
-        : "Medium";
-
-    ui.taskStatus.value = task
-        ? task.status
-        : defaultStatus;
-
-
-    ui.taskDialog.showModal();
-
-    ui.taskTitle.focus();
-}
-
-
-function closeDialog() {
-    if (ui.taskDialog.open) {
-        ui.taskDialog.close();
-    }
-
-    ui.taskForm.reset();
-
-    editingTaskId = null;
-}
-
-
-ui.cancelBtn.addEventListener("click", closeDialog);
+ui.closeDialogBtn.addEventListener("click", closeTaskDialog);
 
 
 ui.taskDialog.addEventListener("click", event => {
     if (event.target === ui.taskDialog) {
-        closeDialog();
+        closeTaskDialog();
     }
 });
 
 
 /* =========================================================
-   15. ADD AND EDIT TASK
+   31. EVENT LISTENERS — SEARCH AND FILTERS
 ========================================================= */
 
-function handleTaskSubmit(event) {
-    event.preventDefault();
-
-    if (!currentUser) {
-        return;
-    }
-
-    const title = ui.taskTitle.value.trim();
-
-    const description = ui.taskDescription.value.trim();
-
-    const date = ui.taskDate.value;
-
-    const priority = ui.taskPriority.value;
-
-    const status = ui.taskStatus.value;
-
-
-    try {
-        validateTask(
-            title,
-            description,
-            date,
-            priority,
-            status
-        );
-
-    } catch (error) {
-        alert(error.message);
-        return;
-    }
-
-
-    const previousTasks = tasks.map(
-        task => ({ ...task })
-    );
-
-    const now = Date.now();
-
-
-    if (editingTaskId) {
-        const index = tasks.findIndex(
-            task => task.id === editingTaskId
-        );
-
-        if (index === -1) {
-            alert("Task not found.");
-            closeDialog();
-            return;
-        }
-
-        tasks[index] = {
-            ...tasks[index],
-            title,
-            description,
-            date,
-            priority,
-            status,
-            updatedAt: now
-        };
-
-    } else {
-        tasks.push({
-            id: crypto.randomUUID(),
-
-            title,
-            description,
-            date,
-            priority,
-            status,
-
-            createdAt: now,
-            updatedAt: now
-        });
-    }
-
-
-    if (saveTasks()) {
-        closeDialog();
-
-        renderTasks();
-        renderCalendar();
-        renderTodayProjects();
-
-    } else {
-        tasks = previousTasks;
-    }
-}
-
-
-ui.taskForm.addEventListener(
-    "submit",
-    handleTaskSubmit
-);
-
-
-/* =========================================================
-   16. DELETE TASK
-========================================================= */
-
-function deleteTask(id) {
-    if (!currentUser) {
-        return;
-    }
-
-    const task = tasks.find(
-        item => item.id === id
-    );
-
-    if (!task) {
-        return;
-    }
-
-    if (!confirm(`Delete "${task.title}"?`)) {
-        return;
-    }
-
-    const previousTasks = tasks;
-
-    tasks = tasks.filter(
-        item => item.id !== id
-    );
-
-    if (saveTasks()) {
-        renderTasks();
-        renderCalendar();
-        renderTodayProjects();
-
-    } else {
-        tasks = previousTasks;
-    }
-}
-
-
-/* =========================================================
-   17. CHANGE TASK STATUS
-========================================================= */
-
-function changeStatus(id, status) {
-    if (
-        !currentUser ||
-        !VALID_STATUSES.includes(status)
-    ) {
-        return;
-    }
-
-    const task = tasks.find(
-        item => item.id === id
-    );
-
-    if (!task) {
-        return;
-    }
-
-    const previousStatus = task.status;
-    const previousUpdated = task.updatedAt;
-
-    task.status = status;
-    task.updatedAt = Date.now();
-
-
-    if (saveTasks()) {
-        renderTasks();
-        renderTodayProjects();
-
-    } else {
-        task.status = previousStatus;
-        task.updatedAt = previousUpdated;
-    }
-}
-
-
-/* =========================================================
-   18. TASK PROGRESS
-========================================================= */
-
-function getTaskProgress(task) {
-    switch (task.status) {
-        case "todo":
-            return 0;
-
-        case "progress":
-            return 50;
-
-        case "done":
-            return 100;
-
-        default:
-            return 0;
-    }
-}
-
-
-function getProgressColor(status) {
-    switch (status) {
-        case "todo":
-            return "#171717";
-
-        case "progress":
-            return "#6848ed";
-
-        case "done":
-            return "#df500b";
-
-        default:
-            return "#6848ed";
-    }
-}
-
-
-function getProgressBackground(status) {
-    switch (status) {
-        case "todo":
-            return "#d8d8d8";
-
-        case "progress":
-            return "#d8ccff";
-
-        case "done":
-            return "#ffddc9";
-
-        default:
-            return "#eeeeee";
-    }
-}
-
-
-/* =========================================================
-   19. SEARCH AND FILTER
-========================================================= */
-
-function getFilteredTasks() {
-    const today = getToday();
-
-    const query = searchQuery.toLowerCase();
-
-    return tasks.filter(task => {
-
-        const matchesSearch =
-            task.title.toLowerCase().includes(query) ||
-            task.description.toLowerCase().includes(query);
-
-
-        let matchesFilter = true;
-
-        switch (activeFilter) {
-
-            case "today":
-                matchesFilter = task.date === today;
-                break;
-
-            case "upcoming":
-                matchesFilter =
-                    task.date > today &&
-                    task.status !== "done";
-                break;
-
-            case "completed":
-                matchesFilter = task.status === "done";
-                break;
-
-            case "overdue":
-                matchesFilter =
-                    task.date < today &&
-                    task.status !== "done";
-                break;
-
-            case "selected-date":
-                matchesFilter =
-                    task.date === selectedCalendarDate;
-                break;
-
-            default:
-                matchesFilter = true;
-        }
-
-        return matchesSearch && matchesFilter;
-    });
-}
-
-
-ui.searchInput.addEventListener("input", event => {
-    searchQuery = event.target.value.trim();
-
-    renderTasks();
+ui.searchInput.addEventListener("input", () => {
+    renderTaskBoard();
 });
 
 
-/* =========================================================
-   20. TASK SORTING
-========================================================= */
-
-function getSortedTasks(list) {
-    const result = [...list];
-
-    switch (sortMode) {
-
-        case "priority":
-            result.sort((a, b) =>
-                PRIORITY_WEIGHT[b.priority] -
-                PRIORITY_WEIGHT[a.priority]
-            );
-            break;
-
-        case "newest":
-            result.sort((a, b) =>
-                b.createdAt - a.createdAt
-            );
-            break;
-
-        case "oldest":
-            result.sort((a, b) =>
-                a.createdAt - b.createdAt
-            );
-            break;
-
-        default:
-            result.sort((a, b) =>
-                a.date.localeCompare(b.date)
-            );
-    }
-
-    return result;
-}
-
-
-ui.sortToggle.addEventListener("click", () => {
-
-    const modes = [
-        "date",
-        "priority",
-        "newest",
-        "oldest"
-    ];
-
-    const labels = {
-        date: "⇅ Sort: Due date",
-        priority: "⇅ Sort: Priority",
-        newest: "⇅ Sort: Newest",
-        oldest: "⇅ Sort: Oldest"
-    };
-
-    const index = modes.indexOf(sortMode);
-
-    sortMode = modes[
-        (index + 1) % modes.length
-    ];
-
-    ui.sortToggle.textContent = labels[sortMode];
-
-    renderTasks();
-});
-
-
-/* =========================================================
-   21. FILTER BUTTON
-========================================================= */
-
-ui.filterToggle.addEventListener("click", () => {
-
-    const modes = [
-        "all",
-        "today",
-        "upcoming",
-        "completed",
-        "overdue"
-    ];
-
-    const labels = {
-        all: "☰ Filters: All",
-        today: "☰ Filters: Today",
-        upcoming: "☰ Filters: Upcoming",
-        completed: "☰ Filters: Completed",
-        overdue: "☰ Filters: Overdue"
-    };
-
-    const index = modes.indexOf(activeFilter);
-
-    activeFilter = modes[
-        (index + 1) % modes.length
-    ];
-
-    selectedCalendarDate = null;
-
-    ui.filterToggle.textContent =
-        labels[activeFilter];
-
-    renderTasks();
-});
-
-
-/* =========================================================
-   22. CREATE TASK CARD
-========================================================= */
-
-function createTaskCard(task) {
-    const card = document.createElement("article");
-
-    card.className = "task-card";
-
-    const safeTitle = escapeHTML(task.title);
-
-    const safeDescription = escapeHTML(
-        task.description
-    );
-
-    const safeDate = escapeHTML(
-        formatDate(task.date)
-    );
-
-    const safePriority = escapeHTML(
-        task.priority
-    );
-
-    const progress = getTaskProgress(task);
-
-    const progressColor = getProgressColor(
-        task.status
-    );
-
-    const progressBackground = getProgressBackground(
-        task.status
-    );
-
-
-    const options = VALID_STATUSES.map(status => `
-        <option
-            value="${status}"
-            ${task.status === status ? "selected" : ""}>
-            ${STATUS_LABELS[status]}
-        </option>
-    `).join("");
-
-
-    card.innerHTML = `
-        <div class="task-card-top">
-
-            <span class="priority ${task.priority.toLowerCase()}">
-                ${safePriority}
-            </span>
-
-            <button
-                type="button"
-                class="task-menu-button"
-                aria-label="Edit task"
-                data-action="edit">
-                ⋯
-            </button>
-
-        </div>
-
-        <h4>${safeTitle}</h4>
-
-        <p>${safeDescription || "No description provided."}</p>
-
-        <div class="task-progress-heading">
-
-            <span>Progress</span>
-
-            <strong>${progress}%</strong>
-
-        </div>
-
-        <div
-            class="task-progress-track"
-            style="background:${progressBackground}">
-
-            <div
-                class="task-progress-fill"
-                style="
-                    width:${progress}%;
-                    background:${progressColor};
-                ">
-            </div>
-
-        </div>
-
-        <div class="task-meta">
-
-            <span class="task-date">
-                ${safeDate}
-            </span>
-
-            <span class="task-status-label">
-                ${STATUS_LABELS[task.status]}
-            </span>
-
-        </div>
-
-        <div class="task-actions">
-
-            <button
-                type="button"
-                data-action="edit">
-                Edit
-            </button>
-
-            <button
-                type="button"
-                class="delete-btn"
-                data-action="delete">
-                Delete
-            </button>
-
-        </div>
-
-        <label class="status-label">
-
-            <span class="visually-hidden">
-                Change task status
-            </span>
-
-            <select
-                class="status-select"
-                data-action="status">
-                ${options}
-            </select>
-
-        </label>
-    `;
-
-
-    card.querySelectorAll('[data-action="edit"]')
-        .forEach(button => {
-            button.addEventListener("click", () => {
-                openDialog(task);
-            });
-        });
-
-
-    card.querySelector('[data-action="delete"]')
-        .addEventListener("click", () => {
-            deleteTask(task.id);
-        });
-
-
-    card.querySelector('[data-action="status"]')
-        .addEventListener("change", event => {
-            changeStatus(
-                task.id,
-                event.target.value
-            );
-        });
-
-
-    return card;
-}
-
-
-/* =========================================================
-   23. RENDER TASK COLUMN
-========================================================= */
-
-function renderColumn(container, list, status) {
-    container.replaceChildren();
-
-    const filtered = list.filter(
-        task => task.status === status
-    );
-
-    if (filtered.length === 0) {
-        const empty = document.createElement("div");
-
-        empty.className = "empty-state";
-
-        empty.textContent = "No tasks here yet";
-
-        container.appendChild(empty);
-
-        return;
-    }
-
-    filtered.forEach(task => {
-        container.appendChild(
-            createTaskCard(task)
-        );
-    });
-}
-
-
-/* =========================================================
-   24. UPDATE TASK COUNTS
-========================================================= */
-
-function updateTaskCounts() {
-    ui.todoCount.textContent =
-        tasks.filter(task =>
-            task.status === "todo"
-        ).length + " Total";
-
-
-    ui.progressCount.textContent =
-        tasks.filter(task =>
-            task.status === "progress"
-        ).length + " Total";
-
-
-    ui.doneCount.textContent =
-        tasks.filter(task =>
-            task.status === "done"
-        ).length + " Total";
-}
-
-
-/* =========================================================
-   25. UPDATE PRODUCTIVITY
-========================================================= */
-
-function updateProductivity() {
-    const total = tasks.length;
-
-    const completed = tasks.filter(
-        task => task.status === "done"
-    ).length;
-
-    const percentage = total === 0
-        ? 0
-        : Math.round(
-            completed / total * 100
-        );
-
-    ui.progressValue.textContent =
-        percentage + "%";
-}
-
-
-/* =========================================================
-   26. RENDER TASK BOARD
-========================================================= */
-
-function renderTasks() {
-    if (!currentUser) {
-        return;
-    }
-
-    const filtered = getSortedTasks(
-        getFilteredTasks()
-    );
-
-    renderColumn(
-        ui.todoList,
-        filtered,
-        "todo"
-    );
-
-    renderColumn(
-        ui.progressList,
-        filtered,
-        "progress"
-    );
-
-    renderColumn(
-        ui.doneList,
-        filtered,
-        "done"
-    );
-
-    updateTaskCounts();
-
-    updateProductivity();
-}
-
-
-/* =========================================================
-   27. PAGE NAVIGATION
-========================================================= */
-
-function updatePageTabs(activeView) {
-    ui.pageTabs.forEach(tab => {
-        tab.classList.toggle(
-            "active",
-            tab.dataset.view === activeView
-        );
-    });
-}
-
-
-ui.pageTabs.forEach(tab => {
-
-    tab.addEventListener("click", () => {
-
-        const view = tab.dataset.view;
-
-        updatePageTabs(view);
-
-        selectedCalendarDate = null;
-
-        if (view === "all" || view === "overview" || view === "project") {
-            activeFilter = "all";
-        }
-
-        if (view === "list") {
-            activeFilter = "all";
-        }
-
-        renderTasks();
-    });
-});
-
-
-/* =========================================================
-   28. COLUMN ADD BUTTONS
-========================================================= */
-
-ui.columnButtons.forEach(button => {
-
+document.querySelectorAll(".page-tab").forEach(button => {
     button.addEventListener("click", () => {
+        activeTaskFilter = button.dataset.filter;
 
-        if (!currentUser) {
-            return;
-        }
+        document.querySelectorAll(".page-tab").forEach(tab => {
+            tab.classList.toggle("active", tab === button);
+        });
 
-        const status = button.dataset.newStatus;
-
-        openDialog(null, status);
+        renderTaskBoard();
     });
 });
 
 
-/* =========================================================
-   29. COMPATIBILITY ADD BUTTON
-========================================================= */
+ui.filterToggle.addEventListener("change", event => {
+    activePriorityFilter = event.target.value;
 
-if (ui.addTaskBtn) {
-    ui.addTaskBtn.addEventListener("click", () => {
-        openDialog();
-    });
-}
+    renderTaskBoard();
+});
 
 
-/* =========================================================
-   30. CALENDAR RENDERING
-========================================================= */
+ui.sortToggle.addEventListener("change", event => {
+    activeSort = event.target.value;
 
-function renderCalendar() {
-    if (!ui.calendarDays || !ui.calendarMonth) {
-        return;
-    }
-
-    const year = calendarDate.getFullYear();
-
-    const month = calendarDate.getMonth();
-
-    const firstDay = new Date(
-        year,
-        month,
-        1
-    ).getDay();
-
-    const daysInMonth = new Date(
-        year,
-        month + 1,
-        0
-    ).getDate();
-
-
-    ui.calendarMonth.textContent =
-        new Intl.DateTimeFormat(undefined, {
-            month: "short",
-            year: "numeric"
-        }).format(calendarDate);
-
-
-    ui.calendarDays.replaceChildren();
-
-
-    for (let i = 0; i < firstDay; i++) {
-        const empty = document.createElement("span");
-
-        empty.setAttribute("aria-hidden", "true");
-
-        ui.calendarDays.appendChild(empty);
-    }
-
-
-    for (let day = 1; day <= daysInMonth; day++) {
-
-        const button = document.createElement("button");
-
-        button.type = "button";
-
-        button.textContent = day;
-
-        const dateValue = dateToString(
-            year,
-            month + 1,
-            day
-        );
-
-        button.setAttribute(
-            "aria-label",
-            `Select ${formatDate(dateValue)}`
-        );
-
-
-        if (dateValue === getToday()) {
-            button.classList.add("today");
-        }
-
-        if (dateValue === selectedCalendarDate) {
-            button.classList.add("selected");
-        }
-
-
-        const hasTasks = tasks.some(
-            task => task.date === dateValue
-        );
-
-        if (hasTasks) {
-            button.classList.add("has-tasks");
-        }
-
-
-        button.addEventListener("click", () => {
-
-            if (selectedCalendarDate === dateValue) {
-
-                selectedCalendarDate = null;
-                activeFilter = "all";
-
-                ui.filterToggle.textContent =
-                    "☰ Filters";
-
-            } else {
-
-                selectedCalendarDate = dateValue;
-                activeFilter = "selected-date";
-
-                ui.filterToggle.textContent =
-                    "☰ Filters: " + formatDate(dateValue);
-            }
-
-            renderCalendar();
-            renderTasks();
-        });
-
-
-        ui.calendarDays.appendChild(button);
-    }
-}
+    renderTaskBoard();
+});
 
 
 /* =========================================================
-   31. CALENDAR MONTH NAVIGATION
+   32. EVENT LISTENERS — CALENDAR
 ========================================================= */
 
 ui.previousMonth.addEventListener("click", () => {
-
     calendarDate = new Date(
         calendarDate.getFullYear(),
         calendarDate.getMonth() - 1,
@@ -1737,7 +2005,6 @@ ui.previousMonth.addEventListener("click", () => {
 
 
 ui.nextMonth.addEventListener("click", () => {
-
     calendarDate = new Date(
         calendarDate.getFullYear(),
         calendarDate.getMonth() + 1,
@@ -1749,145 +2016,147 @@ ui.nextMonth.addEventListener("click", () => {
 
 
 /* =========================================================
-   32. TODAY'S PROJECT WIDGET
+   33. EVENT LISTENERS — NAVIGATION
 ========================================================= */
 
-function renderTodayProjects() {
-    const container = document.querySelector(
-        ".today-project-list"
-    );
-
-    if (!container) {
-        return;
-    }
-
-    container.replaceChildren();
-
-    const today = getToday();
-
-    const todaysTasks = tasks
-        .filter(task => task.date === today)
-        .slice(0, 6);
-
-
-    if (todaysTasks.length === 0) {
-
-        const empty = document.createElement("p");
-
-        empty.className = "empty-state";
-
-        empty.textContent =
-            "No projects scheduled for today.";
-
-        container.appendChild(empty);
-
-        return;
-    }
-
-
-    todaysTasks.forEach(task => {
-
-        const article = document.createElement("article");
-
-        article.className = "mini-project";
-
-        const title = document.createElement("h4");
-
-        title.textContent = task.title;
-
-        const description = document.createElement("p");
-
-        description.textContent =
-            task.description || STATUS_LABELS[task.status];
-
-        article.append(title, description);
-
-        container.appendChild(article);
+document.querySelectorAll(".sidebar-link").forEach(button => {
+    button.addEventListener("click", () => {
+        navigateTo(button.dataset.page);
     });
-}
+});
 
 
-/* =========================================================
-   33. EXPORT TASK DATA
-========================================================= */
+ui.menuToggle.addEventListener("click", () => {
+    ui.sidebar.classList.toggle("open");
+});
 
-ui.exportBtn.addEventListener("click", () => {
 
-    if (!currentUser) {
-        return;
+document.addEventListener("click", event => {
+    if (
+        window.innerWidth <= 800 &&
+        ui.sidebar.classList.contains("open") &&
+        !ui.sidebar.contains(event.target) &&
+        !ui.menuToggle.contains(event.target)
+    ) {
+        ui.sidebar.classList.remove("open");
     }
-
-    const exportData = {
-        application: "TaskFlow",
-        version: "3.0",
-        exportedAt: new Date().toISOString(),
-        user: {
-            name: currentUser.name,
-            email: currentUser.email
-        },
-        tasks: tasks
-    };
-
-
-    const blob = new Blob(
-        [JSON.stringify(exportData, null, 2)],
-        {
-            type: "application/json"
-        }
-    );
-
-
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-
-    link.href = url;
-
-    link.download = "taskflow-backup.json";
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    link.remove();
-
-    setTimeout(() => {
-        URL.revokeObjectURL(url);
-    }, 1000);
 });
 
 
 /* =========================================================
-   34. SIDEBAR MENU
+   34. EVENT LISTENERS — PROFILE AND BACKUP
 ========================================================= */
 
-if (ui.menuToggle) {
+ui.saveProfileBtn.addEventListener("click", saveProfile);
 
-    ui.menuToggle.addEventListener("click", () => {
 
-        ui.app.classList.toggle(
-            "sidebar-collapsed"
+ui.exportBtn.addEventListener("click", exportTasks);
+
+
+ui.backupBtn.addEventListener("click", exportBackup);
+
+
+ui.restoreInput.addEventListener("change", importBackup);
+
+
+ui.clearDataBtn.addEventListener("click", clearTasks);
+
+
+/* =========================================================
+   35. EVENT LISTENERS — CONFIRMATION
+========================================================= */
+
+ui.confirmCancelBtn.addEventListener(
+    "click",
+    closeConfirmDialog
+);
+
+
+ui.confirmActionBtn.addEventListener(
+    "click",
+    executeConfirmAction
+);
+
+
+ui.confirmDialog.addEventListener("click", event => {
+    if (event.target === ui.confirmDialog) {
+        closeConfirmDialog();
+    }
+});
+
+
+/* =========================================================
+   36. STORAGE EVENT
+   Detect changes from other browser tabs
+========================================================= */
+
+window.addEventListener("storage", event => {
+    if (!currentUser) return;
+
+    if (
+        event.key === getUserTasksKey(currentUser.id) ||
+        event.key === CONFIG.usersKey
+    ) {
+        currentTasks = readStorage(
+            getUserTasksKey(currentUser.id),
+            []
         );
-    });
+
+        if (!Array.isArray(currentTasks)) {
+            currentTasks = [];
+        }
+
+        renderAll();
+
+        showToast("Your data was updated in another tab.", "warning");
+    }
+
+    if (event.key === CONFIG.sessionKey && event.newValue === null) {
+        currentUser = null;
+        currentTasks = [];
+
+        showAuthScreen();
+    }
+});
+
+
+/* =========================================================
+   37. APPLICATION INITIALIZATION
+========================================================= */
+
+function initializeApplication() {
+    console.log("TaskFlow 3.0 initializing...");
+
+    if (
+        !ui.authScreen ||
+        !ui.app ||
+        !ui.authForm ||
+        !ui.taskForm
+    ) {
+        console.error(
+            "TaskFlow initialization failed: required HTML elements are missing."
+        );
+
+        return;
+    }
+
+    if (!isSecureCryptoAvailable()) {
+        ui.authMessage.textContent =
+            "Open TaskFlow through VS Code Live Server (localhost) to enable secure password hashing.";
+    }
+
+    restoreSession();
+
+    console.log("TaskFlow initialization complete.");
 }
 
 
 /* =========================================================
-   35. INITIALIZE APPLICATION
+   38. START APPLICATION
 ========================================================= */
 
-function initializeApp() {
-
-    console.log(
-        "TaskFlow Version 3.0 starting..."
-    );
-
-    restoreSession();
-
-    console.log(
-        "TaskFlow Version 3.0 initialized."
-    );
-}
-
-
-initializeApp();
+document.addEventListener(
+    "DOMContentLoaded",
+    initializeApplication,
+    { once: true }
+);
